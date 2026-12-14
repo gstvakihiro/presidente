@@ -235,3 +235,27 @@ def test_bot_medio_vence_aleatorios():
         posicoes.append(colocacao.index(0))
     media = sum(posicoes) / len(posicoes)
     assert media < 1.2  # ao acaso seria 1.5
+
+
+# ---------- bot Difícil ----------
+
+def test_bot_dificil_joga_rodadas_completas():
+    from presidente.bot_dificil import BotDificil
+
+    p = Partida(4, Regras(coringas=True), seed=9)
+    jogadores = [BotDificil("D", random.Random(1), amostras=5)] + [
+        BotGuloso(f"M{i}", random.Random(i)) for i in range(3)
+    ]
+    for _ in range(5):
+        assert sorted(jogar_rodada(p, jogadores)) == [0, 1, 2, 3]
+
+
+def test_bot_dificil_so_usa_informacao_publica():
+    from presidente.bot_dificil import BotDificil
+
+    r = rodada("5♣ 9♥ K♦", "7♣ K♠", "4♦ 8♦")
+    r.jogar(0, cartas("5♣"))
+    v = r.visao(1)
+    escondidas = BotDificil._cartas_escondidas(v)
+    assert set(escondidas).isdisjoint(set(v.mao) | set(v.descartes))
+    assert len(escondidas) == 52 - len(v.mao) - len(v.descartes)

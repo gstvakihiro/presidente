@@ -72,6 +72,8 @@ class Visao:
     pode_passar: bool
     jogadas_validas: tuple[tuple[Carta, ...], ...]
     regras: Regras
+    passaram: frozenset[int]
+    descartes: tuple[Carta, ...]
 
 
 class Rodada:
@@ -89,6 +91,23 @@ class Rodada:
         self.passaram: set[int] = set()
         self.eventos: list[Evento] = [Evento("inicio", inicial)]
         self.terminada = False
+        # cartas já jogadas nesta rodada (informação pública)
+        self.descartes: list[Carta] = []
+
+    @classmethod
+    def de_estado(cls, maos: list[list[Carta]], visao: "Visao") -> "Rodada":
+        """Monta uma rodada a partir do que um jogador vê, com mãos imaginadas para os outros.
+
+        Usado pelo bot Difícil para simular jogadas sem acessar a rodada real.
+        """
+        r = cls(maos, visao.vez, visao.regras)
+        r.mesa = visao.mesa
+        r.revolucao = visao.revolucao
+        r.ativos = set(visao.ativos)
+        r.colocacao = list(visao.colocacao)
+        r.passaram = set(visao.passaram)
+        r.descartes = list(visao.descartes)
+        return r
 
     # ---------- consultas ----------
 
@@ -128,6 +147,8 @@ class Rodada:
             pode_passar=self.pode_passar(j),
             jogadas_validas=tuple(self.jogadas_validas(j)),
             regras=self.regras,
+            passaram=frozenset(self.passaram),
+            descartes=tuple(self.descartes),
         )
 
     # ---------- ações ----------
@@ -164,6 +185,7 @@ class Rodada:
             mao.remove(c)
         cartas = tuple(sorted(cartas, key=chave))
         self.mesa = Jogada(j, cartas)
+        self.descartes.extend(cartas)
         self.eventos.append(Evento("jogou", j, cartas))
         if not self.regras.passou_fica_fora:
             self.passaram.clear()
