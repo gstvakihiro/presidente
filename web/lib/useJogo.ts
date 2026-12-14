@@ -19,6 +19,7 @@ export function useJogo(url: string = URL_PADRAO) {
   const [erro, setErro] = useState<{ seq: number; mensagem: string } | null>(null);
   const [tentativa, setTentativa] = useState(0);
   const tentativasSeguidas = useRef(0);
+  const emPartida = useRef(false); // depois de sair, ignora mensagens atrasadas da partida antiga
 
   useEffect(() => {
     const socket = new WebSocket(url);
@@ -41,6 +42,7 @@ export function useJogo(url: string = URL_PADRAO) {
     socket.onmessage = (mensagem) => {
       const msg = JSON.parse(mensagem.data);
       if (msg.tipo === "estado") {
+        if (!emPartida.current) return;
         setEstado(msg.estado);
         setErro(null);
         setUltimos((u) => ({ seq: u.seq + 1, eventos: msg.eventos }));
@@ -74,6 +76,7 @@ export function useJogo(url: string = URL_PADRAO) {
       setTentativa((t) => t + 1);
     },
     novaPartida: (config: ConfigPartida) => {
+      emPartida.current = true;
       setLog([]);
       enviar({ tipo: "nova_partida", ...config });
     },
@@ -82,6 +85,8 @@ export function useJogo(url: string = URL_PADRAO) {
     devolver: (ids: string[]) => enviar({ tipo: "devolver", cartas: ids }),
     proximaRodada: () => enviar({ tipo: "proxima_rodada" }),
     sair: () => {
+      emPartida.current = false;
+      enviar({ tipo: "sair" }); // o servidor para os bots na hora
       setEstado(null);
       setLog([]);
     },

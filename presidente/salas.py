@@ -34,6 +34,7 @@ from .sessao import NIVEIS, SessaoMesa
 TEMPO_TURNO = 30.0      # segundos por jogada de um humano
 ATRASO_BOT = 0.8        # pausa antes de cada jogada de bot (para dar para acompanhar)
 ATRASO_AUSENTE = 1.0    # pausa antes de o servidor jogar por quem caiu
+ATRASO_BOTS_SOZINHOS = 0.15  # quando nenhuma pessoa ainda está na rodada, os bots jogam rápido
 TEMPO_LIMPEZA = 600.0   # sala sem ninguém conectado é apagada depois disso
 INTERVALO_GRITO = 1.5   # segundos mínimos entre dois gritos da mesma pessoa
 MAX_SALAS = 500
@@ -271,7 +272,9 @@ class Sala:
                 self._tarefa = self._depois(TEMPO_TURNO, versao, self._devolver_por_todos)
         elif s.fase == "jogando" and s.vez is not None:
             if s.vez_do_bot():
-                self._tarefa = self._depois(ATRASO_BOT, versao, self._jogada_do_bot)
+                pessoas_na_rodada = s.rodada is not None and any(j in s.rodada.ativos for j in s.conectados)
+                atraso = ATRASO_BOT if pessoas_na_rodada else min(ATRASO_BOT, ATRASO_BOTS_SOZINHOS)
+                self._tarefa = self._depois(atraso, versao, self._jogada_do_bot)
             elif s.vez not in s.conectados:
                 self._tarefa = self._depois(ATRASO_AUSENTE, versao, self._jogada_automatica)
             else:

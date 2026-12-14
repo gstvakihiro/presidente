@@ -144,7 +144,7 @@ web/                 interface (Next.js)
 
 | Onde | Configuração |
 | --- | --- |
-| **Render** (servidor) | Build: `pip install -r requirements.txt` · Start: `uvicorn presidente.web:app --host 0.0.0.0 --port $PORT` · Variável `ORIGENS_PERMITIDAS` com o endereço da interface |
+| **Render** (servidor) | Build: `pip install -r requirements.txt` · Start: `uvicorn presidente.web:app --host 0.0.0.0 --port $PORT --workers 1` (um processo só: as salas ficam na memória dele) · Variável `ORIGENS_PERMITIDAS` com o endereço da interface |
 | **Vercel** (interface) | Root Directory: `web` · Variável `NEXT_PUBLIC_WS_URL` com `wss://<servidor>/ws/solo` (o endereço das salas, `/ws/sala`, é derivado dele) |
 
 As salas ficam na memória do servidor: se ele reiniciar (por exemplo, num novo deploy), as salas abertas somem.

@@ -27,7 +27,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .motor import JogadaInvalida
 from .regras import Regras
 from .salas import GerenciadorSalas
-from .sessao import SessaoSolo
+from .sessao import HUMANO, SessaoSolo
 
 # Sites autorizados a chamar a API. Em produção, defina a variável de ambiente
 # ORIGENS_PERMITIDAS com o endereço do app (vários separados por vírgula).
@@ -46,7 +46,16 @@ REGRAS_PERMITIDAS = {"coringas", "revolucao", "contra_revolucao", "passou_fica_f
 
 @app.get("/api/saude")
 def saude() -> dict:
-    return {"ok": True}
+    """Mostra se o servidor está de pé e qual versão do código ele está rodando (no Render)."""
+    return {
+        "ok": True,
+        "repositorio": os.environ.get("RENDER_GIT_REPO_SLUG", "local"),
+        "commit": os.environ.get("RENDER_GIT_COMMIT", "local")[:7],
+        "multiplayer": True,
+    }
+
+
+ATRASO_BOTS_SOZINHOS = 0.15  # quando só sobraram bots na rodada, eles jogam rápido
 
 
 @app.websocket("/ws/solo")
@@ -54,20 +63,32 @@ async def jogo_solo(ws: WebSocket) -> None:
     await ws.accept()
     sessao: SessaoSolo | None = None
     atraso = 0.8
+    tarefa_bots: asyncio.Task | None = None
 
-    async def enviar_estado() -> None:
-        assert sessao is not None
-        await ws.send_json({"tipo": "estado", "estado": sessao.estado(), "eventos": sessao.novos_eventos()})
+    async def enviar_estado(s: SessaoSolo) -> None:
+        await ws.send_json({"tipo": "estado", "estado": s.estado(), "eventos": s.novos_eventos()})
 
-    async def rodar_bots() -> None:
-        assert sessao is not None
-        while sessao.vez_do_bot():
-            await asyncio.sleep(atraso)
-            # O bot Difícil pode levar alguns décimos de segundo: roda numa thread
-            # para não travar o servidor.
-            j, escolha = await asyncio.to_thread(sessao.decidir_bot)
-            sessao.aplicar(j, escolha)
-            await enviar_estado()
+    async def rodar_bots(s: SessaoSolo) -> None:
+        """Joga as vezes dos bots. Roda em paralelo à escuta, para o jogador poder sair a qualquer momento."""
+        try:
+            while s is sessao and s.vez_do_bot():
+                humano_na_rodada = s.rodada is not None and HUMANO in s.rodada.ativos
+                await asyncio.sleep(atraso if humano_na_rodada else min(atraso, ATRASO_BOTS_SOZINHOS))
+                # O bot Difícil pode levar alguns décimos de segundo: roda numa thread
+                # para não travar o servidor.
+                j, escolha = await asyncio.to_thread(s.decidir_bot)
+                if s is not sessao:
+                    return  # o jogador saiu ou começou outra partida enquanto o bot pensava
+                s.aplicar(j, escolha)
+                await enviar_estado(s)
+        except (WebSocketDisconnect, RuntimeError):
+            pass  # a conexão fechou no meio do caminho
+
+    def parar_bots() -> None:
+        nonlocal tarefa_bots
+        if tarefa_bots is not None:
+            tarefa_bots.cancel()
+            tarefa_bots = None
 
     try:
         while True:
@@ -75,6 +96,7 @@ async def jogo_solo(ws: WebSocket) -> None:
             tipo = msg.get("tipo")
             try:
                 if tipo == "nova_partida":
+                    parar_bots()
                     regras = {k: bool(v) for k, v in (msg.get("regras") or {}).items() if k in REGRAS_PERMITIDAS}
                     atraso = max(0.0, min(3.0, float(msg.get("atraso", 0.8))))
                     sessao = SessaoSolo(
@@ -84,6 +106,10 @@ async def jogo_solo(ws: WebSocket) -> None:
                         nome=str(msg.get("nome") or "Você")[:20],
                     )
                     sessao.iniciar_rodada()
+                elif tipo == "sair":
+                    parar_bots()
+                    sessao = None
+                    continue
                 elif sessao is None:
                     raise JogadaInvalida("Comece uma partida primeiro.")
                 elif tipo == "jogar":
@@ -100,10 +126,13 @@ async def jogo_solo(ws: WebSocket) -> None:
                 await ws.send_json({"tipo": "erro", "mensagem": str(erro)})
                 continue
 
-            await enviar_estado()
-            await rodar_bots()
+            await enviar_estado(sessao)
+            parar_bots()
+            tarefa_bots = asyncio.create_task(rodar_bots(sessao))
     except WebSocketDisconnect:
         pass
+    finally:
+        parar_bots()
 
 
 # ---------- multiplayer ----------
