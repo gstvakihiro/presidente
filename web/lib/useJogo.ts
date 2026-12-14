@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ConfigPartida, Conexao, EstadoT, EventoT } from "./tipos";
 
-const URL_PADRAO = process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:8100/ws/solo";
+const URL_PADRAO = process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:8000/ws/solo";
 
 /** Conexão com o servidor do jogo: guarda o estado, o histórico e expõe as ações. */
 export function useJogo(url: string = URL_PADRAO) {
