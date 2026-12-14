@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@theme {
+  --font-fantasia: "Cinzel", Georgia, serif; /* títulos de fantasia (isekai) */
+  --font-impacto: "Bangers", Impact, sans-serif; /* gritos de mangá (shounen) */
+  --font-sans: "Rajdhani", "Segoe UI", system-ui, sans-serif; /* interface "tela de status" */
+  --color-mana: #67e8f9;
+  --color-ouro: #fbbf24;
+
+  --animate-pop: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-grito: grito 0.3s cubic-bezier(0.34, 1.8, 0.64, 1) both;
+  --animate-girar: girar 40s linear infinite;
+  --animate-girar-reverso: girar 14s linear infinite reverse;
+  --animate-aura: aura 1.4s ease-in-out infinite;
+  --animate-flutua: flutua 3s ease-in-out infinite;
+
+  @keyframes pop {
+    0% { transform: scale(1.8) translateY(-30px); opacity: 0; filter: brightness(3); }
+    100% { transform: scale(1) translateY(0); opacity: 1; filter: brightness(1); }
+  }
+  @keyframes grito {
+    0% { transform: scale(0.3) rotate(-15deg); opacity: 0; }
+    100% { transform: scale(1) rotate(-4deg); opacity: 1; }
+  }
+  @keyframes girar {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes aura {
+    0%, 100% { box-shadow: 0 0 10px 2px rgba(103, 232, 249, 0.5); }
+    50% { box-shadow: 0 0 26px 8px rgba(103, 232, 249, 0.9); }
+  }
+  @keyframes flutua {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+}
+
+body {
+  color: #e0f2fe;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  background:
+    radial-gradient(ellipse at 50% 120%, rgba(124, 58, 237, 0.45), transparent 60%),
+    radial-gradient(ellipse at 10% -10%, rgba(14, 165, 233, 0.35), transparent 50%),
+    radial-gradient(1px 1px at 20% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 70% 20%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 85% 60%, #fff, transparent),
+    radial-gradient(1px 1px at 40% 75%, #fff, transparent),
+    radial-gradient(1px 1px at 60% 45%, #fffb, transparent),
+    #0b1026;
+  background-attachment: fixed;
+}
+
+/* "Janela de status" holográfica, típica de isekai. */
+@utility janela {
+  position: relative;
+  background: linear-gradient(160deg, rgba(30, 58, 138, 0.55), rgba(15, 23, 42, 0.8));
+  border: 1px solid rgba(103, 232, 249, 0.6);
+  border-radius: 0.5rem;
+  box-shadow: 0 0 14px rgba(103, 232, 249, 0.25), inset 0 0 20px rgba(103, 232, 249, 0.08);
+  backdrop-filter: blur(6px);
+}
+
+/* Botão de "habilidade". */
+@utility habilidade {
+  font-family: var(--font-impacto);
+  letter-spacing: 0.06em;
+  border: 2px solid var(--color-ouro);
+  border-radius: 0.4rem;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  transition: transform 0.1s, filter 0.15s;
+  &:hover:not(:disabled) { filter: brightness(1.2); transform: translateY(-1px); }
+  &:active:not(:disabled) { transform: scale(0.96); }
+  &:disabled { opacity: 0.35; cursor: not-allowed; filter: grayscale(0.6); }
+}
+
+/* Texto de impacto com contorno preto grosso (estilo onomatopeia de mangá). */
+@utility impacto {
+  font-family: var(--font-impacto);
+  letter-spacing: 0.04em;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 #000;
+}
+
+/* Linhas de velocidade saindo do centro. */
+@utility velocidade {
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.18) 0deg 1.5deg, transparent 1.5deg 7deg);
+}

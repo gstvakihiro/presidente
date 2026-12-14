@@ -3,9 +3,10 @@ name = "presidente"
 version = "0.1.0"
 description = "Presidente: jogo de cartas por turnos, contra o computador (multiplayer em breve)"
 requires-python = ">=3.10"
+dependencies = ["fastapi", "uvicorn[standard]"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "httpx"]
 
 [project.scripts]
 presidente = "presidente.cli:main"
