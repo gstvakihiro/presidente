@@ -1,18 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import { PERSONAGENS } from "@/lib/personagens";
+import { sons } from "@/lib/sons";
 import type { ConfigPartida, Conexao, Nivel } from "@/lib/tipos";
+import { BotaoSom } from "./BotaoSom";
+import { BotaoTutorial } from "./Tutorial";
 
-const NIVEIS: { id: Nivel; nome: string; descricao: string }[] = [
-  { id: "facil", nome: "Fácil", descricao: "Joga ao acaso" },
-  { id: "medio", nome: "Médio", descricao: "Guarda os 2 e não quebra pares" },
-  { id: "dificil", nome: "Difícil", descricao: "Simula milhares de jogadas" },
+const NIVEIS: { id: Nivel; rank: string; nome: string; descricao: string; cor: string }[] = [
+  { id: "facil", rank: "C", nome: "Planícies dos Slimes", descricao: "Inimigos jogam ao acaso", cor: "#4ade80" },
+  { id: "medio", rank: "A", nome: "Fortaleza dos Cavaleiros", descricao: "Guardam os 2, não quebram pares", cor: "#f472b6" },
+  { id: "dificil", rank: "S", nome: "Castelo do Rei Demônio", descricao: "Prevêem milhares de futuros", cor: "#f43f5e" },
 ];
 
 const VELOCIDADES = [
-  { nome: "Rápida", atraso: 0.3 },
+  { nome: "Agilidade MAX", atraso: 0.3 },
   { nome: "Normal", atraso: 0.8 },
-  { nome: "Lenta", atraso: 1.5 },
+  { nome: "Câmera lenta", atraso: 1.5 },
 ];
 
 type Props = {
@@ -35,89 +39,125 @@ export function Lobby({ conexao, onJogar, onReconectar }: Props) {
   });
 
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
-      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-black/40 p-8 shadow-2xl backdrop-blur">
-        <h1 className="text-center text-4xl font-black tracking-tight">
-          <span className="text-amber-400">♠</span> Presidente <span className="text-red-500">♥</span>
+    <main className="flex flex-1 items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-2xl">
+        <div className="mb-4 flex justify-end gap-2">
+          <BotaoTutorial autoAbrir comTexto />
+          <BotaoSom />
+        </div>
+        <p className="text-center text-sm tracking-[0.4em] text-cyan-200/80">— CRÔNICAS DA MESA —</p>
+        <h1 className="mt-1 text-center font-fantasia text-4xl font-black sm:text-6xl tracking-wide text-amber-300 [text-shadow:0_0_18px_rgba(251,191,36,.6),0_3px_0_#78350f]">
+          PRESIDENTE
         </h1>
-        <p className="mt-1 text-center text-sm text-white/60">Livre-se das cartas primeiro e vire o Presidente.</p>
+        <p className="mx-auto mt-3 max-w-md text-center italic text-cyan-100/80">
+          Você foi invocado para um mundo onde as cartas decidem quem governa.
+        </p>
 
         <form
-          className="mt-8 space-y-6"
+          className="janela mt-6 space-y-6 p-5 sm:p-7"
           onSubmit={(e) => {
             e.preventDefault();
+            sons.desbloquear();
             onJogar({ ...config, nome: config.nome.trim() || "Você" });
           }}
         >
+          <div className="flex items-center justify-between border-b border-cyan-300/30 pb-2 text-sm tracking-widest text-cyan-200">
+            <span>◆ STATUS DO HERÓI</span>
+            <span>Classe: Invocado · Lv. 1</span>
+          </div>
+
           <label className="block">
-            <span className="text-sm font-semibold text-white/80">Seu nome</span>
+            <span className="text-sm font-bold tracking-wider text-cyan-200">NOME DO HERÓI</span>
             <input
               value={config.nome}
               maxLength={20}
               onChange={(e) => setConfig({ ...config, nome: e.target.value })}
-              className="mt-1 w-full rounded-lg border border-white/20 bg-white/10 px-3 py-2 outline-none focus:border-amber-400"
+              className="mt-1 w-full rounded border border-cyan-300/50 bg-slate-950/60 px-3 py-2 text-lg font-bold text-white outline-none focus:border-amber-300 focus:shadow-[0_0_12px_rgba(251,191,36,.4)]"
             />
           </label>
 
           <div>
-            <span className="text-sm font-semibold text-white/80">Adversários: {config.bots} bots</span>
-            <input
-              type="range"
-              min={2}
-              max={7}
-              value={config.bots}
-              onChange={(e) => setConfig({ ...config, bots: Number(e.target.value) })}
-              className="mt-2 w-full accent-amber-400"
-            />
-          </div>
-
-          <div>
-            <span className="text-sm font-semibold text-white/80">Dificuldade</span>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {NIVEIS.map((n) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  onClick={() => setConfig({ ...config, nivel: n.id })}
-                  className={`rounded-lg border p-3 text-left transition ${
-                    config.nivel === n.id ? "border-amber-400 bg-amber-400/15" : "border-white/15 hover:bg-white/5"
-                  }`}
-                >
-                  <div className="font-bold">{n.nome}</div>
-                  <div className="text-xs text-white/60">{n.descricao}</div>
-                </button>
-              ))}
+            <span className="text-sm font-bold tracking-wider text-cyan-200">GRUPO RIVAL · {config.bots} AVENTUREIROS</span>
+            <div className="mt-2 flex items-center gap-4">
+              <input
+                type="range"
+                min={2}
+                max={7}
+                value={config.bots}
+                onChange={(e) => setConfig({ ...config, bots: Number(e.target.value) })}
+                className="w-36 accent-amber-400"
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {PERSONAGENS.slice(0, config.bots).map((p) => (
+                  <span
+                    key={p.nome}
+                    title={`${p.nome} (${p.classe})`}
+                    style={{ borderColor: p.cor, boxShadow: `0 0 8px ${p.cor}` }}
+                    className="flex h-9 w-9 rotate-45 items-center justify-center border-2 bg-slate-950"
+                  >
+                    <span className="-rotate-45 text-base">{p.icone}</span>
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
 
           <div>
-            <span className="text-sm font-semibold text-white/80">Regras</span>
-            <div className="mt-2 space-y-2 text-sm">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" className="accent-amber-400" {...regra("revolucao")} />
-                Revolução (quadra inverte a ordem das cartas)
+            <span className="text-sm font-bold tracking-wider text-cyan-200">ESCOLHA A DUNGEON</span>
+            <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {NIVEIS.map((n) => {
+                const ativo = config.nivel === n.id;
+                return (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => setConfig({ ...config, nivel: n.id })}
+                    style={ativo ? { borderColor: n.cor, boxShadow: `0 0 16px ${n.cor}88, inset 0 0 18px ${n.cor}33` } : {}}
+                    className="rounded border border-cyan-300/30 bg-slate-950/50 p-3 text-left transition hover:bg-slate-900"
+                  >
+                    <div className="font-impacto text-3xl leading-none" style={{ color: n.cor }}>
+                      RANK {n.rank}
+                    </div>
+                    <div className="mt-1 font-bold leading-tight text-white">{n.nome}</div>
+                    <div className="text-xs text-cyan-100/70">{n.descricao}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <span className="text-sm font-bold tracking-wider text-cyan-200">LEIS DESTE MUNDO</span>
+            <div className="mt-2 space-y-1.5">
+              <label className="flex items-center gap-3">
+                <input type="checkbox" className="h-4 w-4 accent-amber-400" {...regra("revolucao")} />
+                <span>
+                  <b className="text-rose-300">革命</b> Revolução: uma quadra inverte a ordem das cartas
+                </span>
               </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" className="accent-amber-400" {...regra("coringas")} />
-                Jogar com 2 coringas
+              <label className="flex items-center gap-3">
+                <input type="checkbox" className="h-4 w-4 accent-amber-400" {...regra("coringas")} />
+                Coringas: 2 cartas lendárias acima de todas
               </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" className="accent-amber-400" {...regra("passou_fica_fora")} />
+              <label className="flex items-center gap-3">
+                <input type="checkbox" className="h-4 w-4 accent-amber-400" {...regra("passou_fica_fora")} />
                 Quem passa fica fora até a mesa limpar
               </label>
             </div>
           </div>
 
           <div>
-            <span className="text-sm font-semibold text-white/80">Velocidade dos bots</span>
+            <span className="text-sm font-bold tracking-wider text-cyan-200">VELOCIDADE DOS INIMIGOS</span>
             <div className="mt-2 flex gap-2">
               {VELOCIDADES.map((v) => (
                 <button
                   key={v.nome}
                   type="button"
                   onClick={() => setConfig({ ...config, atraso: v.atraso })}
-                  className={`flex-1 rounded-lg border px-3 py-1.5 text-sm transition ${
-                    config.atraso === v.atraso ? "border-amber-400 bg-amber-400/15" : "border-white/15 hover:bg-white/5"
+                  className={`flex-1 rounded border px-2 py-1.5 text-sm font-bold transition sm:px-3 sm:text-base ${
+                    config.atraso === v.atraso
+                      ? "border-amber-300 bg-amber-300/15 text-amber-200"
+                      : "border-cyan-300/30 hover:bg-slate-900"
                   }`}
                 >
                   {v.nome}
@@ -129,21 +169,22 @@ export function Lobby({ conexao, onJogar, onReconectar }: Props) {
           {conexao === "aberta" ? (
             <button
               type="submit"
-              className="w-full rounded-xl bg-amber-400 py-3 text-lg font-black text-slate-900 shadow-lg transition hover:bg-amber-300"
+              className="habilidade w-full bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500 py-3 text-3xl text-slate-950"
             >
-              Jogar
+              INVOCAR!
             </button>
           ) : (
-            <div className="rounded-xl border border-red-400/40 bg-red-500/10 p-4 text-sm">
+            <div className="rounded border border-rose-400/60 bg-rose-950/40 p-4">
               {conexao === "conectando" ? (
-                "Conectando ao servidor..."
+                <p>Abrindo o portal…</p>
               ) : (
                 <>
-                  <p className="font-semibold">Não consegui falar com o servidor.</p>
-                  <p className="mt-1 text-white/70">
-                    Confira se ele está rodando: <code className="text-amber-300">uvicorn presidente.web:app --reload</code>
+                  <p className="font-bold text-rose-200">⚠ O portal para o servidor está fechado.</p>
+                  <p className="mt-1 text-sm">
+                    Confira se ele está rodando:{" "}
+                    <code className="text-amber-200">uvicorn presidente.web:app --reload --port 8100</code>
                   </p>
-                  <button type="button" onClick={onReconectar} className="mt-3 rounded-lg bg-white/15 px-3 py-1.5 hover:bg-white/25">
+                  <button type="button" onClick={onReconectar} className="mt-3 rounded border border-cyan-300/50 px-3 py-1 hover:bg-slate-900">
                     Tentar de novo
                   </button>
                 </>

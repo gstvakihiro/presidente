@@ -1,12 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
+import { personagem, RANKS, type Personagem } from "@/lib/personagens";
+import { sons } from "@/lib/sons";
 import type { Jogo } from "@/lib/useJogo";
+import { useSonsDoJogo } from "@/lib/useSons";
 import { HUMANO, type EstadoT, type EventoT, type JogadorT } from "@/lib/tipos";
 import { Carta } from "./Carta";
+import { BotaoSom } from "./BotaoSom";
+import { CirculoMagico } from "./CirculoMagico";
+import { BotaoTutorial } from "./Tutorial";
 
 const valorDoId = (id: string) => Number(id.split("-")[0]);
 const textoCartas = (e: EventoT) => e.cartas.map((c) => (c.coringa ? "🃏" : c.nome + c.naipe)).join(" ");
+const GIROS = [-6, 4, -2, 7];
+
+// Balão "explosão" de mangá, feito com clip-path.
+const EXPLOSAO = (() => {
+  const pontos: string[] = [];
+  for (let k = 0; k < 28; k++) {
+    const a = (Math.PI * 2 * k) / 28;
+    const r = k % 2 ? 50 : 38;
+    pontos.push(`${(50 + r * Math.cos(a)).toFixed(1)}% ${(50 + r * Math.sin(a)).toFixed(1)}%`);
+  }
+  return `polygon(${pontos.join(",")})`;
+})();
 
 function textoEvento(e: EventoT, nomes: string[]): string | null {
   const nome = e.jogador !== null ? nomes[e.jogador] : "";
@@ -14,71 +32,119 @@ function textoEvento(e: EventoT, nomes: string[]): string | null {
   const euEnvolvido = e.jogador === HUMANO || e.alvo === HUMANO;
   switch (e.tipo) {
     case "inicio":
-      return `— Nova rodada: ${nome} começa —`;
+      return `▶ Nova batalha! ${nome} toma a iniciativa`;
     case "jogou":
-      return `${nome} jogou ${textoCartas(e)}`;
+      return `${nome} lançou ${textoCartas(e)}`;
     case "passou":
-      return `${nome} passou`;
+      return `${nome} recuou`;
     case "mesa_limpa":
-      return `Mesa limpa, ${nome} abre`;
+      return `◇ Campo limpo. ${nome} ataca primeiro`;
     case "saiu":
-      return `★ ${nome} acabou as cartas (${e.posicao}º)`;
+      return `★ ${nome} concluiu a missão em ${e.posicao}º!`;
     case "revolucao":
-      return "⚡ REVOLUÇÃO! O 3 virou a carta mais forte";
+      return "革命 REVOLUÇÃO! A ordem do mundo se inverteu";
     case "contra_revolucao":
-      return "⚡ Contra-revolução! Ordem normal de novo";
+      return "革命 Contra-revolução! A ordem foi restaurada";
     case "fim_rodada":
       return `${nome} ficou por último`;
     case "troca_forcada":
-      return `${nome} entregou ${euEnvolvido ? textoCartas(e) : `${e.cartas.length} cartas`} para ${alvo}`;
+      return `⇄ ${nome} entregou ${euEnvolvido ? textoCartas(e) : `${e.cartas.length} cartas`} a ${alvo}`;
     case "troca_devolucao":
-      return `${nome} devolveu ${euEnvolvido ? textoCartas(e) : `${e.cartas.length} cartas`} para ${alvo}`;
+      return `⇄ ${nome} devolveu ${euEnvolvido ? textoCartas(e) : `${e.cartas.length} cartas`} a ${alvo}`;
     default:
       return null;
   }
 }
 
-function Selo({ titulo }: { titulo: string | null }) {
-  if (!titulo || titulo === "Neutro") return null;
-  const cor =
-    titulo === "Presidente"
-      ? "bg-amber-400 text-slate-900"
-      : titulo === "Vice-Presidente"
-        ? "bg-amber-200 text-slate-900"
-        : titulo === "Cu"
-          ? "bg-stone-700 text-white"
-          : "bg-stone-500 text-white";
-  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${cor}`}>{titulo}</span>;
+function Rank({ titulo, grande }: { titulo: string | null; grande?: boolean }) {
+  if (!titulo) return null;
+  const r = RANKS[titulo] ?? RANKS.Neutro;
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span
+        style={{ color: r.cor, borderColor: r.cor, textShadow: `0 0 8px ${r.cor}` }}
+        className={`border-2 font-impacto leading-none ${grande ? "px-2 py-0.5 text-2xl" : "px-1 text-sm"}`}
+      >
+        {r.rank}
+      </span>
+      <span className={`text-xs font-bold uppercase tracking-wider text-cyan-100/80 ${grande ? "" : "hidden sm:inline"}`}>{titulo}</span>
+    </span>
+  );
 }
 
-function Adversario({ jogador, daVez, posicao }: { jogador: JogadorT; daVez: boolean; posicao?: number }) {
+function Emblema({ p, grande, brilho }: { p: Personagem; grande?: boolean; brilho?: boolean }) {
+  return (
+    <span
+      style={{ borderColor: p.cor, boxShadow: `0 0 ${brilho ? 22 : 10}px ${p.cor}` }}
+      className={`flex shrink-0 rotate-45 items-center justify-center border-2 bg-slate-950 ${grande ? "h-12 w-12" : "h-11 w-11"}`}
+    >
+      <span className={`-rotate-45 ${grande ? "text-2xl" : "text-xl"}`}>{p.icone}</span>
+    </span>
+  );
+}
+
+function Grito({ texto, cor = "#fff" }: { texto: string; cor?: string }) {
   return (
     <div
-      className={`flex min-w-36 flex-col items-center gap-2 rounded-xl border p-3 transition ${
-        daVez ? "border-amber-400 bg-amber-400/10 shadow-[0_0_24px_rgba(251,191,36,.35)]" : "border-white/10 bg-black/25"
-      } ${!jogador.ativo ? "opacity-60" : ""}`}
+      style={{ clipPath: EXPLOSAO, background: "#000" }}
+      className="animate-grito absolute -top-12 left-1/2 z-10 -ml-[58px] flex h-[58px] w-[116px] items-center justify-center"
     >
-      <div className="flex items-center gap-2">
-        <span className="font-bold">{jogador.nome}</span>
-        <Selo titulo={jogador.titulo} />
+      <div
+        style={{ clipPath: EXPLOSAO, background: cor }}
+        className="flex h-[52px] w-[108px] items-center justify-center font-impacto text-[15px] tracking-wide text-black"
+      >
+        {texto}
       </div>
-      <div className="flex h-10 items-center">
-        {jogador.ativo ? (
-          <>
-            <div className="flex -space-x-5">
-              {Array.from({ length: Math.min(jogador.cartas, 8) }).map((_, i) => (
-                <Carta key={i} tamanho="p" />
-              ))}
+    </div>
+  );
+}
+
+function Adversario({
+  i, jogador, daVez, posicao, ultimoEvento,
+}: { i: number; jogador: JogadorT; daVez: boolean; posicao?: number; ultimoEvento?: EventoT }) {
+  const p = personagem(i, jogador.nome);
+  let fala: { texto: string; cor?: string } | null = null;
+  if (!jogador.ativo) fala = { texto: "VITÓRIA!", cor: "#fde68a" };
+  else if (daVez) fala = { texto: "……!", cor: "#e0f2fe" };
+  else if (ultimoEvento?.jogador === i && ultimoEvento.tipo === "jogou") fala = { texto: "TOMA ESSA!!", cor: "#fecaca" };
+  else if (jogador.passou) fala = { texto: "PASSO!", cor: "#fff" };
+
+  return (
+    <div
+      style={daVez ? { borderColor: p.cor, boxShadow: `0 0 20px ${p.cor}aa` } : {}}
+      className={`janela flex min-w-0 flex-col gap-2 px-2 pb-3 pt-4 transition sm:min-w-44 sm:px-4 ${!jogador.ativo ? "opacity-60" : ""}`}
+    >
+      {fala && <Grito key={fala.texto} texto={fala.texto} cor={fala.cor} />}
+      <div className="flex items-center gap-2 sm:gap-3">
+        <div className={daVez ? "animate-flutua" : ""}>
+          <Emblema p={p} brilho={daVez} />
+        </div>
+        <div className="leading-tight">
+          <div className="truncate font-fantasia text-base font-bold text-white sm:text-lg">{p.nome}</div>
+          <div className="hidden text-xs tracking-wider text-cyan-200/80 sm:block">
+            {p.classe.toUpperCase()} · LV.{p.nivel}
+          </div>
+        </div>
+      </div>
+      <Rank titulo={jogador.titulo} />
+      {jogador.ativo ? (
+        <div className="flex items-center gap-2">
+          <div className="hidden -space-x-4 sm:flex">
+            {Array.from({ length: Math.min(jogador.cartas, 7) }).map((_, k) => (
+              <Carta key={k} tamanho="p" giro={(k - 3) * 3} />
+            ))}
+          </div>
+          {/* "Barra de HP" = cartas na mão */}
+          <div className="flex-1">
+            <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
+              <div className="h-full bg-gradient-to-r from-rose-500 to-amber-400" style={{ width: `${Math.min(100, (jogador.cartas / 13) * 100)}%` }} />
             </div>
-            <span className="ml-2 text-sm text-white/80">{jogador.cartas}</span>
-          </>
-        ) : (
-          <span className="text-sm font-semibold text-amber-300">★ Saiu em {posicao}º</span>
-        )}
-      </div>
-      <div className="h-4 text-xs text-white/60">
-        {daVez ? <span className="animate-pulse text-amber-300">pensando…</span> : jogador.passou ? "passou" : ""}
-      </div>
+            <div className="mt-0.5 text-right text-xs text-cyan-100/80">{jogador.cartas} cartas</div>
+          </div>
+        </div>
+      ) : (
+        <span className="text-sm font-bold tracking-wider text-amber-300 sm:text-base">★ {posicao}º LUGAR</span>
+      )}
     </div>
   );
 }
@@ -86,13 +152,14 @@ function Adversario({ jogador, daVez, posicao }: { jogador: JogadorT; daVez: boo
 export function MesaDeJogo({ jogo }: { jogo: Jogo }) {
   const estado = jogo.estado as EstadoT;
   const [selecao, setSelecao] = useState<string[]>([]);
+  useSonsDoJogo(jogo);
 
-  const nomes = estado.jogadores.map((j) => j.nome);
   const eu = estado.jogadores[HUMANO];
+  const nomes = estado.jogadores.map((_, i) => personagem(i, eu.nome).nome);
+  const euP = personagem(HUMANO, eu.nome, eu.pontos);
   const minhaVez = estado.fase === "jogando" && estado.vez === HUMANO;
   const devolvendo = estado.fase === "devolucao";
 
-  // Só vale a seleção de cartas que ainda estão na mão (depois de jogar, ela some sozinha).
   const idsMao = new Set(estado.mao.map((c) => c.id));
   const selecionadas = selecao.filter((id) => idsMao.has(id));
 
@@ -112,8 +179,10 @@ export function MesaDeJogo({ jogo }: { jogo: Jogo }) {
       if (e.tipo === "saiu" && e.jogador !== null) colocacoes.set(e.jogador, pos++);
     }
   }
+  const ultimoEvento = [...jogo.log].reverse().find((e) => e.tipo === "jogou" || e.tipo === "passou");
 
   function clicarCarta(id: string) {
+    sons.selecionar();
     if (devolvendo) {
       const limite = estado.devolucao ?? 0;
       setSelecao((s) =>
@@ -126,7 +195,6 @@ export function MesaDeJogo({ jogo }: { jogo: Jogo }) {
     setSelecao((s) => {
       const atual = s.filter((x) => idsMao.has(x));
       if (atual.includes(id)) return atual.filter((x) => x !== id);
-      // Clicar numa carta de outro valor troca a seleção.
       if (atual.length && valorDoId(atual[0]) !== valor) return [id];
       const limite = estado.mesa ? estado.mesa.cartas.length : 4;
       return [...atual, id].slice(-limite);
@@ -136,72 +204,93 @@ export function MesaDeJogo({ jogo }: { jogo: Jogo }) {
   const textos = jogo.log
     .map((e) => textoEvento(e, nomes))
     .filter((t): t is string => t !== null)
-    .slice(-11);
+    .slice(-9);
 
   let dica = "";
-  if (devolvendo) dica = `Você é ${eu.titulo}: escolha ${estado.devolucao} carta(s) para devolver.`;
-  else if (minhaVez && estado.jogadas_validas.length === 0) dica = "Você não tem jogada que supere a mesa. Passe a vez.";
-  else if (minhaVez && !estado.mesa) dica = "Sua vez de abrir: jogue 1 a 4 cartas do mesmo valor.";
+  if (devolvendo) dica = `Como Rank ${RANKS[eu.titulo ?? "Neutro"]?.rank}, escolha ${estado.devolucao} carta(s) para devolver.`;
+  else if (minhaVez && estado.jogadas_validas.length === 0) dica = "Nenhuma habilidade supera o campo. Recue!";
+  else if (minhaVez && !estado.mesa) dica = "Você ataca primeiro: lance de 1 a 4 cartas do mesmo valor.";
   else if (minhaVez && estado.mesa)
-    dica = `Sua vez: jogue ${estado.mesa.cartas.length} carta(s) ${estado.revolucao ? "menores" : "maiores"} que a mesa, ou passe.`;
-  else if (estado.fase === "jogando" && estado.vez !== null) dica = `Vez de ${nomes[estado.vez]}…`;
-  else if (estado.fase === "jogando" && !eu.ativo) dica = "Você já saiu! Aguarde o fim da rodada.";
+    dica = `Lance ${estado.mesa.cartas.length} carta(s) ${estado.revolucao ? "MENORES" : "maiores"} que o campo, ou recue.`;
+  else if (estado.fase === "jogando" && !eu.ativo) dica = "Missão cumprida! Observando o resto da batalha.";
+  else if (estado.fase === "jogando" && estado.vez !== null) dica = `Turno de ${nomes[estado.vez]}…`;
+
+  const n = estado.mao.length;
 
   return (
-    <main className="flex flex-1 flex-col gap-4 p-4">
-      {/* Barra superior */}
-      <header className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="text-xl font-black">
-            <span className="text-amber-400">♠</span> Presidente
+    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-2 sm:gap-4 sm:p-4">
+      <header className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 sm:gap-4">
+          <span className="hidden font-fantasia text-xl font-black sm:inline sm:text-2xl tracking-wide text-amber-300 [text-shadow:0_0_12px_rgba(251,191,36,.5)]">
+            PRESIDENTE
           </span>
-          <span className="rounded-full bg-white/10 px-3 py-1 text-sm">Rodada {estado.rodada}</span>
-          <span className="rounded-full bg-white/10 px-3 py-1 text-sm capitalize">
-            {{ facil: "Fácil", medio: "Médio", dificil: "Difícil" }[estado.nivel]}
+          <span className="janela whitespace-nowrap px-3 py-0.5 text-sm font-bold tracking-widest">RODADA {estado.rodada}</span>
+          <span className="janela hidden px-3 py-0.5 text-sm font-bold tracking-widest sm:inline">
+            {{ facil: "DUNGEON RANK C", medio: "DUNGEON RANK A", dificil: "DUNGEON RANK S" }[estado.nivel]}
           </span>
-          {estado.revolucao && (
-            <span className="animate-pulse rounded-full bg-violet-600 px-3 py-1 text-sm font-bold">⚡ Revolução</span>
-          )}
         </div>
-        <button onClick={jogo.sair} className="rounded-lg bg-white/10 px-3 py-1.5 text-sm hover:bg-white/20">
-          Sair
-        </button>
+        <div className="flex gap-2">
+          <BotaoTutorial />
+          <BotaoSom />
+          <button onClick={jogo.sair} className="janela h-9 px-3 text-sm font-bold tracking-widest hover:bg-slate-800 sm:px-4">
+            SAIR
+          </button>
+        </div>
       </header>
 
-      {/* Adversários */}
-      <section className="flex flex-wrap justify-center gap-3">
+      <section className="grid grid-cols-3 gap-2 pt-10 sm:flex sm:flex-wrap sm:justify-center sm:gap-4">
         {estado.jogadores.map((j, i) =>
           i === HUMANO ? null : (
-            <Adversario key={i} jogador={j} daVez={estado.vez === i} posicao={colocacoes.get(i)} />
+            <Adversario key={i} i={i} jogador={j} daVez={estado.vez === i} posicao={colocacoes.get(i)} ultimoEvento={ultimoEvento} />
           ),
         )}
       </section>
 
-      {/* Mesa + histórico */}
-      <section className="flex flex-1 gap-4">
+      {/* Campo de batalha */}
+      <section className="flex min-h-52 flex-1 gap-4 sm:min-h-64">
         <div
-          className={`flex flex-1 flex-col items-center justify-center rounded-[48px] border-8 p-6 shadow-inner ${
-            estado.revolucao ? "border-violet-900/80 bg-violet-950/40" : "border-amber-950/70 bg-emerald-800/60"
+          className={`relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-xl border p-6 transition-colors duration-700 ${
+            estado.revolucao
+              ? "border-rose-500/70 bg-[radial-gradient(ellipse_at_center,rgba(190,18,60,.45),rgba(15,23,42,.85)_70%)]"
+              : "border-cyan-300/40 bg-[radial-gradient(ellipse_at_center,rgba(14,116,144,.35),rgba(15,23,42,.8)_70%)]"
           }`}
         >
+          <CirculoMagico revolucao={estado.revolucao} />
+          {estado.revolucao && (
+            <>
+              <div className="velocidade pointer-events-none absolute inset-[-50%] opacity-40" />
+              <span className="impacto absolute left-3 top-3 -rotate-6 text-3xl text-rose-500 sm:left-6 sm:top-4 sm:text-5xl">
+                革命 REVOLUÇÃO!!
+              </span>
+            </>
+          )}
           {estado.mesa ? (
             <>
-              <div className="flex gap-2">
-                {estado.mesa.cartas.map((c) => (
-                  <Carta key={c.id} carta={c} tamanho="g" />
+              <div key={`${estado.mesa.jogador}-${estado.mesa.cartas.map((c) => c.id).join()}`} className="relative flex -space-x-4">
+                {estado.mesa.cartas.map((c, k) => (
+                  <Carta key={c.id} carta={c} tamanho="g" animar giro={GIROS[k % GIROS.length]} />
                 ))}
               </div>
-              <p className="mt-3 text-sm text-white/70">jogado por {nomes[estado.mesa.jogador]}</p>
+              <p className="relative mt-4 rounded border border-cyan-300/40 bg-slate-950/70 px-3 text-sm font-bold tracking-wider">
+                {personagem(estado.mesa.jogador, eu.nome).icone} {nomes[estado.mesa.jogador]}
+              </p>
             </>
           ) : (
-            <p className="text-white/40">{estado.fase === "jogando" ? "Mesa vazia" : ""}</p>
+            <p className="relative font-fantasia text-xl tracking-[0.3em] text-cyan-100/60">
+              {estado.fase === "jogando" ? "CAMPO VAZIO" : ""}
+            </p>
+          )}
+          {textos.length > 0 && (
+            <p className="absolute bottom-2 left-2 right-2 truncate text-center text-xs text-amber-200 md:hidden">
+              {textos[textos.length - 1]}
+            </p>
           )}
         </div>
-        <aside className="hidden w-72 flex-col overflow-hidden rounded-xl bg-black/30 p-3 text-sm md:flex">
-          <h2 className="mb-2 font-bold text-white/80">Histórico</h2>
-          <ol className="flex flex-1 flex-col justify-end gap-1 text-white/75">
-            {textos.map((t, i) => (
-              <li key={i} className={i === textos.length - 1 ? "font-semibold text-white" : ""}>
+        <aside className="janela hidden w-72 flex-col overflow-hidden p-4 text-sm md:flex">
+          <h2 className="mb-2 border-b border-cyan-300/30 pb-1 text-xs font-bold tracking-[0.3em] text-cyan-200">◆ REGISTRO DE BATALHA</h2>
+          <ol className="flex flex-1 flex-col justify-end gap-1">
+            {textos.map((t, k) => (
+              <li key={k} className={k === textos.length - 1 ? "font-bold text-amber-300" : "text-cyan-50/70"}>
                 {t}
               </li>
             ))}
@@ -209,99 +298,125 @@ export function MesaDeJogo({ jogo }: { jogo: Jogo }) {
         </aside>
       </section>
 
-      {/* Minha área */}
+      {/* Herói */}
       <section
-        className={`rounded-2xl border p-4 transition ${
-          minhaVez || devolvendo ? "border-amber-400 bg-amber-400/10" : "border-white/10 bg-black/30"
-        }`}
+        className={`janela p-4 transition ${minhaVez || devolvendo ? "border-amber-300 shadow-[0_0_24px_rgba(251,191,36,.35)]" : ""}`}
       >
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          <span className="font-bold">{eu.nome}</span>
-          <Selo titulo={eu.titulo} />
-          <span className="text-sm text-white/60">{eu.pontos} pts</span>
-          <span className="flex-1 text-sm text-amber-200">{dica}</span>
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+          <Emblema p={euP} grande brilho={minhaVez} />
+          <div className="leading-tight">
+            <div className="font-fantasia text-xl font-bold text-white">{eu.nome}</div>
+            <div className="text-xs tracking-wider text-cyan-200/80">INVOCADO · LV.{euP.nivel} · {eu.pontos} XP</div>
+          </div>
+          <Rank titulo={eu.titulo} grande />
+          {minhaVez && <span className="impacto -rotate-3 text-2xl text-amber-300 sm:text-3xl">SUA VEZ!</span>}
+          {dica && <span className="basis-full text-sm text-cyan-50 sm:flex-1 sm:basis-0 sm:text-base">{dica}</span>}
           {jogo.erro && (
-            <button onClick={jogo.limparErro} className="rounded-lg bg-red-600/80 px-3 py-1 text-sm">
-              {jogo.erro} ✕
+            <button onClick={jogo.limparErro} className="rounded border border-rose-400 bg-rose-950/70 px-3 py-1 text-sm text-rose-100">
+              ⚠ {jogo.erro} ✕
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-end justify-center gap-1 pt-4">
-          {estado.mao.map((c) => {
+        <div className="flex min-h-36 flex-wrap items-start justify-center gap-1.5 pt-6 sm:flex-nowrap sm:gap-0 sm:pt-8">
+          {estado.mao.map((c, k) => {
+            const meio = (n - 1) / 2;
+            const giro = n > 1 ? (k - meio) * Math.min(3.5, 36 / n) : 0;
+            const arco = Math.abs(k - meio) ** 2 * Math.min(0.8, 11 / n);
             const clicavel = devolvendo || (minhaVez && valoresJogaveis.has(c.valor));
             return (
-              <Carta
+              <div
                 key={c.id}
-                carta={c}
-                selecionada={selecionadas.includes(c.id)}
-                desabilitada={minhaVez && !valoresJogaveis.has(c.valor)}
-                onClick={clicavel ? () => clicarCarta(c.id) : undefined}
-              />
+                style={{ "--arco": `${arco}px` } as CSSProperties}
+                className={`sm:mt-(--arco) ${k > 0 ? "sm:-ml-4" : ""}`}
+              >
+                <Carta
+                  carta={c}
+                  giro={giro}
+                  soNoDesktop
+                  selecionada={selecionadas.includes(c.id)}
+                  desabilitada={minhaVez && !valoresJogaveis.has(c.valor)}
+                  onClick={clicavel ? () => clicarCarta(c.id) : undefined}
+                />
+              </div>
             );
           })}
-          {estado.mao.length === 0 && <p className="py-6 text-white/50">Sem cartas na mão.</p>}
+          {n === 0 && <p className="py-8 font-fantasia tracking-widest text-cyan-100/50">SEM CARTAS NA MÃO</p>}
         </div>
 
-        <div className="mt-4 flex justify-center gap-3">
+        <div className="mt-3 flex justify-center gap-4">
           {devolvendo ? (
             <button
               disabled={selecionadas.length !== estado.devolucao}
               onClick={() => jogo.devolver(selecionadas)}
-              className="rounded-xl bg-amber-400 px-6 py-2 font-bold text-slate-900 disabled:opacity-40"
+              className="habilidade bg-gradient-to-r from-amber-500 to-amber-300 px-8 py-2 text-2xl text-slate-950"
             >
-              Devolver {estado.devolucao} carta(s)
+              DEVOLVER {estado.devolucao} CARTA(S)
             </button>
           ) : (
             <>
               <button
                 disabled={!minhaVez || !selecaoValida}
                 onClick={() => jogo.jogar(selecionadas)}
-                className="rounded-xl bg-amber-400 px-6 py-2 font-bold text-slate-900 transition hover:bg-amber-300 disabled:opacity-40"
+                className="habilidade bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500 px-7 py-2 text-2xl text-slate-950 sm:px-12 sm:text-3xl"
               >
-                Jogar {selecionadas.length > 0 ? `(${selecionadas.length})` : ""}
+                ATACAR!
               </button>
               <button
                 disabled={!estado.pode_passar}
                 onClick={jogo.passar}
-                className="rounded-xl bg-white/15 px-6 py-2 font-bold transition hover:bg-white/25 disabled:opacity-40"
+                className="habilidade bg-slate-900 px-6 py-2 text-2xl text-cyan-100 sm:px-10 sm:text-3xl"
               >
-                Passar
+                RECUAR
               </button>
             </>
           )}
         </div>
       </section>
 
-      {/* Fim de rodada */}
+      {/* Resultado: ranking da guilda */}
       {estado.fase === "fim_rodada" && estado.resultado && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-6 shadow-2xl">
-            <h2 className="text-center text-2xl font-black">Fim da rodada {estado.rodada}</h2>
+        <div className="fixed inset-0 z-20 flex items-center justify-center overflow-hidden bg-slate-950/75 p-4">
+          <div className="velocidade pointer-events-none absolute inset-[-50%] opacity-25" />
+          <div className="janela animate-pop relative w-full max-w-lg p-4 sm:p-6">
+            <p className="text-center text-xs tracking-[0.4em] text-cyan-200">— MISSÃO CONCLUÍDA —</p>
+            <h2 className="impacto mt-1 text-center text-4xl text-amber-300 sm:text-5xl">RANKING DA GUILDA</h2>
             <ol className="mt-5 space-y-2">
-              {estado.resultado.map((r, pos) => (
-                <li
-                  key={r.jogador}
-                  className={`flex items-center gap-3 rounded-lg px-3 py-2 ${
-                    r.jogador === HUMANO ? "bg-amber-400/15 ring-1 ring-amber-400" : "bg-white/5"
-                  }`}
-                >
-                  <span className="w-6 font-bold text-white/60">{pos + 1}º</span>
-                  <span className="flex-1 font-semibold">{nomes[r.jogador]}</span>
-                  <Selo titulo={r.titulo} />
-                  <span className="w-14 text-right text-sm text-white/70">{estado.jogadores[r.jogador].pontos} pts</span>
-                </li>
-              ))}
+              {estado.resultado.map((r, pos) => {
+                const p = personagem(r.jogador, eu.nome, estado.jogadores[r.jogador].pontos);
+                const rank = RANKS[r.titulo] ?? RANKS.Neutro;
+                return (
+                  <li
+                    key={r.jogador}
+                    style={{ borderColor: rank.cor + "99" }}
+                    className={`flex items-center gap-3 rounded border bg-slate-950/60 px-3 py-2 ${
+                      r.jogador === HUMANO ? "shadow-[0_0_14px_rgba(251,191,36,.5)]" : ""
+                    }`}
+                  >
+                    <span className="w-14 font-impacto text-4xl leading-none" style={{ color: rank.cor, textShadow: `0 0 10px ${rank.cor}` }}>
+                      {rank.rank}
+                    </span>
+                    <span className="text-xl">{p.icone}</span>
+                    <span className="flex-1">
+                      <span className="block font-fantasia font-bold text-white">{nomes[r.jogador]}</span>
+                      <span className="text-xs uppercase tracking-wider text-cyan-100/70">
+                        {pos + 1}º · {r.titulo}
+                      </span>
+                    </span>
+                    <span className="font-bold text-amber-200">{estado.jogadores[r.jogador].pontos} XP</span>
+                  </li>
+                );
+              })}
             </ol>
             <div className="mt-6 flex gap-3">
-              <button onClick={jogo.sair} className="flex-1 rounded-xl bg-white/10 py-2 font-semibold hover:bg-white/20">
-                Menu
+              <button onClick={jogo.sair} className="habilidade flex-1 bg-slate-900 py-2 text-lg text-cyan-100 sm:text-xl">
+                VOLTAR À GUILDA
               </button>
               <button
                 onClick={jogo.proximaRodada}
-                className="flex-1 rounded-xl bg-amber-400 py-2 font-black text-slate-900 hover:bg-amber-300"
+                className="habilidade flex-1 bg-gradient-to-r from-amber-500 to-amber-300 py-2 text-lg text-slate-950 sm:text-xl"
               >
-                Próxima rodada
+                PRÓXIMA BATALHA!
               </button>
             </div>
           </div>
