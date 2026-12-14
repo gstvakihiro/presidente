@@ -1,0 +1,15 @@
+[project]
+name = "presidente"
+version = "0.1.0"
+description = "Presidente: jogo de cartas por turnos, contra o computador (multiplayer em breve)"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+presidente = "presidente.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
