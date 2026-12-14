@@ -10,11 +10,14 @@ import random
 import sys
 import time
 
-from .bots import NIVEIS
+from .bot_dificil import BotDificil
+from .bots import BotAleatorio, BotGuloso
 from .cartas import Carta
 from .motor import Evento, Partida, Rodada, Visao, titulos
 from .regras import Regras
 from .mesa import jogar_rodada
+
+NIVEIS = {"facil": BotAleatorio, "medio": BotGuloso, "dificil": BotDificil}
 
 
 def fmt(cartas) -> str:

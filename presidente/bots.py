@@ -115,6 +115,3 @@ class BotGuloso:
     def avisar_erro(self, mensagem):
         raise RuntimeError(
             f"{self.nome} tentou uma jogada inválida: {mensagem}")
-
-
-NIVEIS = {"facil": BotAleatorio, "medio": BotGuloso}
