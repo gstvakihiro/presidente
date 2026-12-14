@@ -69,12 +69,22 @@ export function useSala() {
     };
     socket.onclose = () => {
       setEstado(null);
-      if (lerGuardado() && tentativas.current < TENTATIVAS_AUTOMATICAS) {
+      // Tenta de novo se há algo a fazer: voltar a uma sala guardada ou um pedido ainda não enviado
+      // (ex.: "criar sala" enquanto o servidor gratuito acorda ou termina um deploy).
+      const temOQueFazer = lerGuardado() !== null || pendente.current !== null;
+      if (temOQueFazer && tentativas.current < TENTATIVAS_AUTOMATICAS) {
         tentativas.current += 1;
         setConexao("acordando");
         espera = setTimeout(() => setTentativa((t) => t + 1), INTERVALO_MS);
       } else {
         setConexao("fechada");
+        if (temOQueFazer) {
+          pendente.current = null;
+          setErro((e) => ({
+            seq: (e?.seq ?? 0) + 1,
+            mensagem: "Não consegui falar com o servidor das salas. Tente de novo em instantes.",
+          }));
+        }
       }
     };
     socket.onmessage = (mensagem) => {
