@@ -3,7 +3,7 @@ import random
 import pytest
 
 from presidente.bots import BotAleatorio, BotGuloso
-from presidente.cartas import TRES_DE_PAUS, cartas, novo_baralho
+from presidente.cartas import TRES_DE_PAUS, carta, cartas, novo_baralho
 from presidente.mesa import jogar_rodada
 from presidente.motor import JogadaInvalida, Partida, Rodada
 from presidente.regras import Regras
@@ -180,8 +180,7 @@ def test_trocas_entre_rodadas():
     entrega_cu = next(e for e in forcadas if e.jogador == cu)
     assert entrega_cu.alvo == presidente and len(entrega_cu.cartas) == 2
     assert all(c in p.maos[presidente] for c in entrega_cu.cartas)
-    assert {(t.de, t.para, t.quantidade)
-            for t in pendentes} == {(presidente, cu, 2), (vice, vice_cu, 1)}
+    assert {(t.de, t.para, t.quantidade) for t in pendentes} == {(presidente, cu, 2), (vice, vice_cu, 1)}
 
     devolvidas = p.maos[presidente][:2]
     p.devolver(presidente, devolvidas)
@@ -219,16 +218,14 @@ def test_simulacao_entre_bots_termina(n, coringas, fora):
         assert sorted(colocacao) == list(range(n))
         # Todos zeram a mão, menos o último (o Cu fica com o que sobrou).
         assert all(not p.rodada.maos[j] for j in colocacao[:-1])
-        jogadas = sum(len(e.cartas)
-                      for e in p.rodada.eventos if e.tipo == "jogou")
-        assert jogadas + \
-            len(p.rodada.maos[colocacao[-1]]) == (54 if coringas else 52)
+        jogadas = sum(len(e.cartas) for e in p.rodada.eventos if e.tipo == "jogou")
+        assert jogadas + len(p.rodada.maos[colocacao[-1]]) == (54 if coringas else 52)
 
 
 def test_bot_medio_vence_aleatorios():
+    rng = random.Random(42)
     p = Partida(4, seed=42)
-    jogadores = [BotGuloso("Médio", random.Random(
-        1))] + [BotAleatorio(f"A{i}", random.Random(i + 10)) for i in range(3)]
+    jogadores = [BotGuloso("Médio", random.Random(1))] + [BotAleatorio(f"A{i}", random.Random(i + 10)) for i in range(3)]
     posicoes = []
     for _ in range(300):
         colocacao = jogar_rodada(p, jogadores)
@@ -259,3 +256,31 @@ def test_bot_dificil_so_usa_informacao_publica():
     escondidas = BotDificil._cartas_escondidas(v)
     assert set(escondidas).isdisjoint(set(v.mao) | set(v.descartes))
     assert len(escondidas) == 52 - len(v.mao) - len(v.descartes)
+
+
+def test_bot_dificil_respeita_o_tempo_limite():
+    import time
+
+    from presidente.bot_dificil import BotDificil
+
+    p = Partida(4, seed=21)
+    p.preparar_rodada()
+    r = p.iniciar_rodada()
+    bot = BotDificil("D", random.Random(3), amostras=100_000, tempo_limite=0.05, amostras_minimas=2)
+    inicio = time.perf_counter()
+    jogada = bot.escolher_jogada(r.visao(r.vez))
+    duracao = time.perf_counter() - inicio
+    assert jogada in r.jogadas_validas(r.vez)
+    assert duracao < 1.0  # 0,05 s de prazo + a última simulação (folga larga para máquinas lentas)
+    assert 2 <= bot.ultimas_amostras < 100_000
+
+
+def test_bot_dificil_sem_tempo_limite_usa_todas_as_amostras():
+    from presidente.bot_dificil import BotDificil
+
+    p = Partida(4, seed=21)
+    p.preparar_rodada()
+    r = p.iniciar_rodada()
+    bot = BotDificil("D", random.Random(3), amostras=7, tempo_limite=None)
+    bot.escolher_jogada(r.visao(r.vez))
+    assert bot.ultimas_amostras == 7

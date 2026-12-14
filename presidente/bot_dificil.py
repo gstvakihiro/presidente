@@ -8,12 +8,18 @@ Na vez dele, o bot:
      (todos jogando como o bot Médio);
   4. escolhe a jogada com a melhor colocação média.
 
+Ele pensa por um tempo limitado (tempo_limite): faz quantas simulações couberem
+nesse prazo, com um mínimo para nunca jogar "no chute" e um máximo para não
+gastar à toa. Assim a espera é parecida em qualquer máquina, e numa máquina
+rápida ele fica mais forte sozinho.
+
 Ele só usa informação pública: nunca olha a mão real de ninguém.
 """
 
 from __future__ import annotations
 
 import random
+import time
 
 from .bots import BotGuloso
 from .cartas import Carta, novo_baralho
@@ -21,12 +27,21 @@ from .motor import Rodada, Visao
 
 
 class BotDificil:
-    def __init__(self, nome: str, rng: random.Random | None = None, amostras: int = 60):
+    def __init__(
+        self,
+        nome: str,
+        rng: random.Random | None = None,
+        amostras: int = 120,
+        tempo_limite: float | None = 0.4,
+        amostras_minimas: int = 30,
+    ):
         self.nome = nome
         self.rng = rng or random.Random()
-        self.amostras = amostras  # mais amostras = mais forte, porém mais lento
-        # como ele imagina que todos jogam
-        self._politica = BotGuloso("simulação")
+        self.amostras = amostras  # máximo de cenários simulados por jogada
+        self.tempo_limite = tempo_limite  # segundos para pensar (None = sempre usa o máximo)
+        self.amostras_minimas = amostras_minimas  # mesmo sem tempo, simula pelo menos isso
+        self.ultimas_amostras = 0  # quantos cenários coube na última decisão (útil para medir)
+        self._politica = BotGuloso("simulação")  # como ele imagina que todos jogam
 
     # ---------- decisão ----------
 
@@ -35,15 +50,23 @@ class BotDificil:
         if v.pode_passar:
             candidatos.append(None)
         if len(candidatos) == 1:
+            self.ultimas_amostras = 0
             return candidatos[0]
 
         escondidas = self._cartas_escondidas(v)
         soma = [0.0] * len(candidatos)
-        for _ in range(self.amostras):
+        prazo = None if self.tempo_limite is None else time.perf_counter() + self.tempo_limite
+        minimo = min(self.amostras_minimas, self.amostras)
+        feitas = 0
+        while feitas < self.amostras:
+            if prazo is not None and feitas >= minimo and time.perf_counter() >= prazo:
+                break
             maos = self._sortear_maos(v, escondidas)
             # O mesmo cenário para todos os candidatos: compara as jogadas de forma justa.
             for i, candidato in enumerate(candidatos):
                 soma[i] += self._simular(v, maos, candidato)
+            feitas += 1
+        self.ultimas_amostras = feitas
 
         melhor = min(range(len(candidatos)), key=lambda i: soma[i])
         return candidatos[melhor]
@@ -52,8 +75,7 @@ class BotDificil:
         return self._politica.escolher_devolucao(mao, quantidade)
 
     def avisar_erro(self, mensagem):
-        raise RuntimeError(
-            f"{self.nome} tentou uma jogada inválida: {mensagem}")
+        raise RuntimeError(f"{self.nome} tentou uma jogada inválida: {mensagem}")
 
     # ---------- simulação ----------
 

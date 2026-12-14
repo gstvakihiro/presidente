@@ -32,8 +32,9 @@ interface web, com testes automatizados em todas as camadas.
 - **Três níveis de IA:**
   - **Fácil:** joga ao acaso.
   - **Médio:** heurísticas (guarda os 2, não quebra pares, usa a revolução a seu favor).
-  - **Difícil:** simulação **Monte Carlo**. Imagina dezenas de distribuições possíveis das cartas escondidas e
-    simula o resto da rodada para cada jogada candidata. Usa só informação pública: nunca espia a mão de ninguém.
+  - **Difícil:** simulação **Monte Carlo**. Imagina até 120 distribuições possíveis das cartas escondidas e
+    simula o resto da rodada para cada jogada candidata, pensando no máximo ~0,4 s por jogada. Usa só informação
+    pública: nunca espia a mão de ninguém.
 - **Servidor autoritativo:** o navegador só envia intenções ("quero jogar estas cartas"). Toda validação acontece no
   servidor, e a mão dos adversários nunca sai dele.
 - **Visual anime:** janelas de status no estilo isekai, círculo mágico, gritos de mangá, sons sintetizados com a
@@ -58,7 +59,7 @@ interface web, com testes automatizados em todas as camadas.
 | Motor do jogo e bots | Python 3.13 (sem dependências) |
 | Servidor | FastAPI + WebSocket |
 | Interface | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
-| Testes | pytest (44 testes, incluindo partidas inteiras pelo WebSocket) + CI no GitHub Actions |
+| Testes | pytest (46 testes, incluindo partidas inteiras pelo WebSocket) + CI no GitHub Actions |
 | Hospedagem | Vercel (interface) e Render (servidor) |
 
 ## Arquitetura
