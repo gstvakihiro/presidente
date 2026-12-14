@@ -15,6 +15,10 @@ export type JogadorT = {
   titulo: string | null;
   ativo: boolean;
   passou: boolean;
+  humano?: boolean; // é uma pessoa (no multiplayer, pode haver várias)
+  personagem?: number | null; // bots: qual personagem (o mesmo para todos na mesa)
+  conectado?: boolean; // pessoas: está online agora?
+  devolvendo?: boolean; // ainda precisa devolver cartas na troca
 };
 
 export type Fase = "devolucao" | "jogando" | "fim_rodada";
@@ -40,6 +44,7 @@ export type EventoT = {
   cartas: CartaT[];
   alvo: number | null;
   posicao: number | null;
+  quantidade?: number; // nas trocas de que você não participou, as cartas vêm vazias e só a quantidade aparece
 };
 
 export type Nivel = "facil" | "medio" | "dificil";
@@ -56,3 +61,48 @@ export type ConfigPartida = {
 export type Conexao = "conectando" | "acordando" | "aberta" | "fechada";
 
 export const HUMANO = 0;
+
+// ---------- multiplayer ----------
+
+export type ParticipanteT = { nome: string; conectado: boolean; dono: boolean; voce: boolean };
+
+export type SalaT = {
+  codigo: string;
+  fase: "espera" | "jogo";
+  voce_dono: boolean;
+  config: { lugares: number; nivel: Nivel; regras: ConfigPartida["regras"] };
+  participantes: ParticipanteT[];
+};
+
+/** O que a mesa precisa para funcionar, no modo solo ou numa sala. */
+export type JogoMesa = {
+  estado: EstadoT | null;
+  log: EventoT[];
+  ultimos: { seq: number; eventos: EventoT[] };
+  erro: string | null;
+  erroSeq: number;
+  limparErro: () => void;
+  jogar: (ids: string[]) => void;
+  passar: () => void;
+  devolver: (ids: string[]) => void;
+  proximaRodada: () => void;
+  sair: () => void;
+};
+
+/** Extras da mesa quando é uma sala com amigos. */
+export type ExtrasSala = {
+  codigo: string;
+  voceDono: boolean;
+  prazo: number | null; // até quando (Date.now()) o jogador da vez pode jogar
+  gritos: Record<number, { texto: string; id: number; em: number }>; // assento -> último grito (em = Date.now())
+  gritar: (grito: string) => void;
+};
+
+export const GRITOS: { id: string; texto: string }[] = [
+  { id: "toma", texto: "TOMA ESSA!!" },
+  { id: "passo", texto: "PASSO!" },
+  { id: "nani", texto: "NANI?!" },
+  { id: "sugoi", texto: "SUGOI!" },
+  { id: "kuso", texto: "KUSO…" },
+  { id: "gg", texto: "GG!" },
+];

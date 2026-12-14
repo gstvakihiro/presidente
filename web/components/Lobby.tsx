@@ -3,15 +3,12 @@
 import { useState } from "react";
 import { PERSONAGENS } from "@/lib/personagens";
 import { sons } from "@/lib/sons";
-import type { ConfigPartida, Conexao, Nivel } from "@/lib/tipos";
+import type { ConfigPartida, Conexao } from "@/lib/tipos";
+import { useParametroUrl } from "@/lib/url";
+import type { Sala } from "@/lib/useSala";
 import { BotaoSom } from "./BotaoSom";
+import { AvisoAcordando, CaixasDeRegras, EscolhaNivel } from "./Opcoes";
 import { BotaoTutorial } from "./Tutorial";
-
-const NIVEIS: { id: Nivel; rank: string; nome: string; descricao: string; cor: string }[] = [
-  { id: "facil", rank: "C", nome: "Planícies dos Slimes", descricao: "Inimigos jogam ao acaso", cor: "#4ade80" },
-  { id: "medio", rank: "A", nome: "Fortaleza dos Cavaleiros", descricao: "Guardam os 2, não quebram pares", cor: "#f472b6" },
-  { id: "dificil", rank: "S", nome: "Castelo do Rei Demônio", descricao: "Prevêem milhares de futuros", cor: "#f43f5e" },
-];
 
 const VELOCIDADES = [
   { nome: "Agilidade MAX", atraso: 0.3 },
@@ -23,9 +20,39 @@ type Props = {
   conexao: Conexao;
   onJogar: (config: ConfigPartida) => void;
   onReconectar: () => void;
+  sala: Sala;
 };
 
-export function Lobby({ conexao, onJogar, onReconectar }: Props) {
+function AvisoServidor({ conexao, onReconectar }: { conexao: Conexao; onReconectar: () => void }) {
+  return (
+    <div className="rounded border border-rose-400/60 bg-rose-950/40 p-4">
+      {conexao === "conectando" ? (
+        <p>Abrindo o portal…</p>
+      ) : conexao === "acordando" ? (
+        <AvisoAcordando />
+      ) : (
+        <>
+          <p className="font-bold text-rose-200">⚠ O portal para o servidor está fechado.</p>
+          <p className="mt-1 text-sm">
+            Confira se ele está rodando:{" "}
+            <code className="text-amber-200">uvicorn presidente.web:app --reload --port 8100</code>
+          </p>
+          <button type="button" onClick={onReconectar} className="mt-3 rounded border border-cyan-300/50 px-3 py-1 hover:bg-slate-900">
+            Tentar de novo
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function Lobby({ conexao, onJogar, onReconectar, sala }: Props) {
+  const codigoConvite = useParametroUrl("sala").toUpperCase();
+  const [abaEscolhida, setAba] = useState<"solo" | "amigos" | null>(null);
+  const aba = abaEscolhida ?? (codigoConvite ? "amigos" : "solo");
+  const [codigoDigitado, setCodigo] = useState<string | null>(null);
+  const codigo = codigoDigitado ?? codigoConvite;
+
   const [config, setConfig] = useState<ConfigPartida>({
     nome: "Você",
     bots: 3,
@@ -33,10 +60,8 @@ export function Lobby({ conexao, onJogar, onReconectar }: Props) {
     atraso: 0.8,
     regras: { coringas: false, revolucao: true, passou_fica_fora: false },
   });
-  const regra = (chave: keyof ConfigPartida["regras"]) => ({
-    checked: config.regras[chave],
-    onChange: () => setConfig({ ...config, regras: { ...config.regras, [chave]: !config.regras[chave] } }),
-  });
+  const nome = config.nome.trim() || (aba === "amigos" ? "Herói" : "Você");
+  const conectandoSala = sala.conexao === "conectando" || sala.conexao === "acordando";
 
   return (
     <main className="flex flex-1 items-center justify-center p-4 sm:p-6">
@@ -53,14 +78,30 @@ export function Lobby({ conexao, onJogar, onReconectar }: Props) {
           Você foi invocado para um mundo onde as cartas decidem quem governa.
         </p>
 
-        <form
-          className="janela mt-6 space-y-6 p-5 sm:p-7"
-          onSubmit={(e) => {
-            e.preventDefault();
-            sons.desbloquear();
-            onJogar({ ...config, nome: config.nome.trim() || "Você" });
-          }}
-        >
+        {/* Abas: contra bots ou com amigos */}
+        <div className="mt-6 grid grid-cols-2 gap-2" role="tablist">
+          {([
+            ["solo", "⚔️ CONTRA BOTS"],
+            ["amigos", "🤝 COM AMIGOS"],
+          ] as const).map(([id, texto]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={aba === id}
+              onClick={() => setAba(id)}
+              className={`rounded-t-lg border border-b-0 py-2 font-impacto text-xl tracking-wider transition ${
+                aba === id
+                  ? "border-amber-300 bg-amber-300/15 text-amber-200"
+                  : "border-cyan-300/30 text-cyan-100/70 hover:bg-slate-900"
+              }`}
+            >
+              {texto}
+            </button>
+          ))}
+        </div>
+
+        <div className="janela space-y-6 rounded-t-none p-5 sm:p-7">
           <div className="flex items-center justify-between border-b border-cyan-300/30 pb-2 text-sm tracking-widest text-cyan-200">
             <span>◆ STATUS DO HERÓI</span>
             <span>Classe: Invocado · Lv. 1</span>
@@ -76,127 +117,137 @@ export function Lobby({ conexao, onJogar, onReconectar }: Props) {
             />
           </label>
 
-          <div>
-            <span className="text-sm font-bold tracking-wider text-cyan-200">GRUPO RIVAL · {config.bots} AVENTUREIROS</span>
-            <div className="mt-2 flex items-center gap-4">
-              <input
-                type="range"
-                min={2}
-                max={7}
-                value={config.bots}
-                onChange={(e) => setConfig({ ...config, bots: Number(e.target.value) })}
-                className="w-36 accent-amber-400"
-              />
-              <div className="flex flex-wrap gap-1.5">
-                {PERSONAGENS.slice(0, config.bots).map((p) => (
-                  <span
-                    key={p.nome}
-                    title={`${p.nome} (${p.classe})`}
-                    style={{ borderColor: p.cor, boxShadow: `0 0 8px ${p.cor}` }}
-                    className="flex h-9 w-9 rotate-45 items-center justify-center border-2 bg-slate-950"
-                  >
-                    <span className="-rotate-45 text-base">{p.icone}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <span className="text-sm font-bold tracking-wider text-cyan-200">ESCOLHA A DUNGEON</span>
-            <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {NIVEIS.map((n) => {
-                const ativo = config.nivel === n.id;
-                return (
-                  <button
-                    key={n.id}
-                    type="button"
-                    onClick={() => setConfig({ ...config, nivel: n.id })}
-                    style={ativo ? { borderColor: n.cor, boxShadow: `0 0 16px ${n.cor}88, inset 0 0 18px ${n.cor}33` } : {}}
-                    className="rounded border border-cyan-300/30 bg-slate-950/50 p-3 text-left transition hover:bg-slate-900"
-                  >
-                    <div className="font-impacto text-3xl leading-none" style={{ color: n.cor }}>
-                      RANK {n.rank}
-                    </div>
-                    <div className="mt-1 font-bold leading-tight text-white">{n.nome}</div>
-                    <div className="text-xs text-cyan-100/70">{n.descricao}</div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <span className="text-sm font-bold tracking-wider text-cyan-200">LEIS DESTE MUNDO</span>
-            <div className="mt-2 space-y-1.5">
-              <label className="flex items-center gap-3">
-                <input type="checkbox" className="h-4 w-4 accent-amber-400" {...regra("revolucao")} />
-                <span>
-                  <b className="text-rose-300">革命</b> Revolução: uma quadra inverte a ordem das cartas
-                </span>
-              </label>
-              <label className="flex items-center gap-3">
-                <input type="checkbox" className="h-4 w-4 accent-amber-400" {...regra("coringas")} />
-                Coringas: 2 cartas lendárias acima de todas
-              </label>
-              <label className="flex items-center gap-3">
-                <input type="checkbox" className="h-4 w-4 accent-amber-400" {...regra("passou_fica_fora")} />
-                Quem passa fica fora até a mesa limpar
-              </label>
-            </div>
-          </div>
-
-          <div>
-            <span className="text-sm font-bold tracking-wider text-cyan-200">VELOCIDADE DOS INIMIGOS</span>
-            <div className="mt-2 flex gap-2">
-              {VELOCIDADES.map((v) => (
-                <button
-                  key={v.nome}
-                  type="button"
-                  onClick={() => setConfig({ ...config, atraso: v.atraso })}
-                  className={`flex-1 rounded border px-2 py-1.5 text-sm font-bold transition sm:px-3 sm:text-base ${
-                    config.atraso === v.atraso
-                      ? "border-amber-300 bg-amber-300/15 text-amber-200"
-                      : "border-cyan-300/30 hover:bg-slate-900"
-                  }`}
-                >
-                  {v.nome}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {conexao === "aberta" ? (
-            <button
-              type="submit"
-              className="habilidade w-full bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500 py-3 text-3xl text-slate-950"
+          {aba === "solo" ? (
+            <form
+              className="space-y-6"
+              onSubmit={(e) => {
+                e.preventDefault();
+                sons.desbloquear();
+                onJogar({ ...config, nome });
+              }}
             >
-              INVOCAR!
-            </button>
-          ) : (
-            <div className="rounded border border-rose-400/60 bg-rose-950/40 p-4">
-              {conexao === "conectando" ? (
-                <p>Abrindo o portal…</p>
-              ) : conexao === "acordando" ? (
-                <p className="animate-pulse">
-                  ⏳ Despertando o servidor… No plano gratuito ele dorme quando ninguém está jogando e pode levar até 1
-                  minuto para acordar.
-                </p>
+              <div>
+                <span className="text-sm font-bold tracking-wider text-cyan-200">GRUPO RIVAL · {config.bots} AVENTUREIROS</span>
+                <div className="mt-2 flex items-center gap-4">
+                  <input
+                    type="range"
+                    min={2}
+                    max={7}
+                    value={config.bots}
+                    onChange={(e) => setConfig({ ...config, bots: Number(e.target.value) })}
+                    className="w-36 accent-amber-400"
+                  />
+                  <div className="flex flex-wrap gap-1.5">
+                    {PERSONAGENS.slice(0, config.bots).map((p) => (
+                      <span
+                        key={p.nome}
+                        title={`${p.nome} (${p.classe})`}
+                        style={{ borderColor: p.cor, boxShadow: `0 0 8px ${p.cor}` }}
+                        className="flex h-9 w-9 rotate-45 items-center justify-center border-2 bg-slate-950"
+                      >
+                        <span className="-rotate-45 text-base">{p.icone}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <span className="text-sm font-bold tracking-wider text-cyan-200">ESCOLHA A DUNGEON</span>
+                <EscolhaNivel valor={config.nivel} onChange={(nivel) => setConfig({ ...config, nivel })} />
+              </div>
+
+              <div>
+                <span className="text-sm font-bold tracking-wider text-cyan-200">LEIS DESTE MUNDO</span>
+                <CaixasDeRegras regras={config.regras} onChange={(regras) => setConfig({ ...config, regras })} />
+              </div>
+
+              <div>
+                <span className="text-sm font-bold tracking-wider text-cyan-200">VELOCIDADE DOS INIMIGOS</span>
+                <div className="mt-2 flex gap-2">
+                  {VELOCIDADES.map((v) => (
+                    <button
+                      key={v.nome}
+                      type="button"
+                      onClick={() => setConfig({ ...config, atraso: v.atraso })}
+                      className={`flex-1 rounded border px-2 py-1.5 text-sm font-bold transition sm:px-3 sm:text-base ${
+                        config.atraso === v.atraso
+                          ? "border-amber-300 bg-amber-300/15 text-amber-200"
+                          : "border-cyan-300/30 hover:bg-slate-900"
+                      }`}
+                    >
+                      {v.nome}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {conexao === "aberta" ? (
+                <button
+                  type="submit"
+                  className="habilidade w-full bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500 py-3 text-3xl text-slate-950"
+                >
+                  INVOCAR!
+                </button>
               ) : (
-                <>
-                  <p className="font-bold text-rose-200">⚠ O portal para o servidor está fechado.</p>
-                  <p className="mt-1 text-sm">
-                    Confira se ele está rodando:{" "}
-                    <code className="text-amber-200">uvicorn presidente.web:app --reload --port 8100</code>
-                  </p>
-                  <button type="button" onClick={onReconectar} className="mt-3 rounded border border-cyan-300/50 px-3 py-1 hover:bg-slate-900">
-                    Tentar de novo
-                  </button>
-                </>
+                <AvisoServidor conexao={conexao} onReconectar={onReconectar} />
+              )}
+            </form>
+          ) : (
+            <div className="space-y-5">
+              <p className="text-cyan-50/90">
+                Crie uma sala e mande o convite para os amigos. Os lugares que sobrarem na mesa ficam com bots.
+              </p>
+              <button
+                type="button"
+                disabled={conectandoSala}
+                onClick={() => {
+                  sons.desbloquear();
+                  sala.criar(nome);
+                }}
+                className="habilidade w-full bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500 py-3 text-3xl text-slate-950"
+              >
+                CRIAR SALA
+              </button>
+
+              <div className="flex items-center gap-3 text-xs tracking-[0.3em] text-cyan-200/70">
+                <span className="h-px flex-1 bg-cyan-300/30" /> OU ENTRE COM UM CÓDIGO <span className="h-px flex-1 bg-cyan-300/30" />
+              </div>
+
+              <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sons.desbloquear();
+                  if (codigo.length === 4) sala.entrar(codigo, nome);
+                }}
+              >
+                <input
+                  value={codigo}
+                  onChange={(e) => setCodigo(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))}
+                  placeholder="KRTZ"
+                  aria-label="Código da sala"
+                  className="w-full rounded border border-cyan-300/50 bg-slate-950/60 px-3 py-2 text-center font-impacto text-3xl tracking-[0.4em] text-amber-200 outline-none placeholder:text-cyan-100/20 focus:border-amber-300"
+                />
+                <button
+                  type="submit"
+                  disabled={codigo.length !== 4 || conectandoSala}
+                  className="habilidade bg-slate-900 px-6 text-2xl text-cyan-100"
+                >
+                  ENTRAR
+                </button>
+              </form>
+
+              {sala.conexao === "acordando" && <AvisoAcordando />}
+              {sala.conexao === "conectando" && <p className="text-cyan-100/80">Abrindo o portal…</p>}
+              {sala.erro && (
+                <button onClick={sala.limparErro} className="w-full rounded border border-rose-400 bg-rose-950/70 px-3 py-2 text-rose-100">
+                  ⚠ {sala.erro} ✕
+                </button>
               )}
             </div>
           )}
-        </form>
+        </div>
       </div>
     </main>
   );

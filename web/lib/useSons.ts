@@ -3,10 +3,10 @@
 import { useEffect, useRef } from "react";
 import { sons } from "./sons";
 import { HUMANO } from "./tipos";
-import type { Jogo } from "./useJogo";
+import type { JogoMesa } from "./tipos";
 
 /** Toca os efeitos sonoros conforme os eventos que chegam do servidor. */
-export function useSonsDoJogo(jogo: Jogo) {
+export function useSonsDoJogo(jogo: JogoMesa) {
   const { ultimos, estado, erroSeq } = jogo;
   const minhaVezAntes = useRef(false);
 

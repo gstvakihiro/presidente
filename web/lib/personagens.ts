@@ -13,10 +13,21 @@ export const PERSONAGENS: Personagem[] = [
   { nome: "Draco", classe: "Domador", icone: "🐉", cor: "#10b981", nivel: 50 },
 ];
 
-/** Personagem na posição i (0 = você, o herói recém-invocado). */
-export function personagem(i: number, nomeHumano: string, pontos = 0): Personagem {
-  if (i === 0) return { nome: nomeHumano, classe: "Invocado", icone: "🌀", cor: "#fbbf24", nivel: 1 + pontos };
-  return PERSONAGENS[(i - 1) % PERSONAGENS.length];
+// Cores dos outros heróis invocados (as pessoas de verdade numa sala).
+const CORES_HEROIS = ["#f472b6", "#60a5fa", "#34d399", "#fb923c", "#c084fc", "#f87171", "#2dd4bf"];
+
+type InfoJogador = { nome: string; pontos: number; humano?: boolean; personagem?: number | null };
+
+/** Personagem do jogador no assento i (0 = você). Pessoas são heróis invocados; bots, aventureiros. */
+export function personagem(jogadores: InfoJogador[], i: number): Personagem {
+  const j = jogadores[i];
+  const humano = j.humano ?? i === 0;
+  if (humano) {
+    const cor = i === 0 ? "#fbbf24" : CORES_HEROIS[(i - 1) % CORES_HEROIS.length];
+    return { nome: j.nome, classe: "Invocado", icone: "🌀", cor, nivel: 1 + j.pontos };
+  }
+  const k = j.personagem ?? i - 1;
+  return PERSONAGENS[((k % PERSONAGENS.length) + PERSONAGENS.length) % PERSONAGENS.length];
 }
 
 /** Títulos do Presidente viram ranks de guilda. */

@@ -26,6 +26,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .motor import JogadaInvalida
 from .regras import Regras
+from .salas import GerenciadorSalas
 from .sessao import SessaoSolo
 
 # Sites autorizados a chamar a API. Em produção, defina a variável de ambiente
@@ -103,3 +104,69 @@ async def jogo_solo(ws: WebSocket) -> None:
             await rodar_bots()
     except WebSocketDisconnect:
         pass
+
+
+# ---------- multiplayer ----------
+
+salas = GerenciadorSalas()
+
+
+@app.websocket("/ws/sala")
+async def jogo_em_sala(ws: WebSocket) -> None:
+    """Protocolo das salas (JSON):
+
+    cliente -> servidor
+      {"tipo": "criar", "nome": "Ana"}
+      {"tipo": "entrar", "codigo": "KRTZ", "nome": "Bia", "token": "...opcional, para voltar ao lugar..."}
+      {"tipo": "configurar", "lugares": 5, "nivel": "medio", "regras": {...}}   (dono, na espera)
+      {"tipo": "iniciar"} · {"tipo": "proxima_rodada"}                         (dono)
+      {"tipo": "jogar", "cartas": [...]} · {"tipo": "passar"} · {"tipo": "devolver", "cartas": [...]}
+      {"tipo": "gritar", "grito": "toma"} · {"tipo": "sair"}
+
+    servidor -> cliente
+      {"tipo": "entrou", "codigo": "...", "token": "..."}
+      {"tipo": "sala", "sala": {...}, "estado": {...} | null, "eventos": [...], "prazo_ms": 30000 | null}
+      {"tipo": "grito", "assento": 2, "texto": "TOMA ESSA!!"}
+      {"tipo": "erro", "mensagem": "..."}
+    """
+    await ws.accept()
+    sala = None
+    token: str | None = None
+    try:
+        while True:
+            msg = await ws.receive_json()
+            tipo = msg.get("tipo")
+            try:
+                if tipo in ("criar", "entrar"):
+                    if sala is not None and token is not None:
+                        await sala.desconectar(token, ws)
+                    sala = salas.criar() if tipo == "criar" else salas.obter(msg.get("codigo", ""))
+                    token = await sala.entrar(ws, str(msg.get("nome") or ""), msg.get("token"))
+                elif sala is None or token is None:
+                    raise JogadaInvalida("Crie ou entre numa sala primeiro.")
+                elif tipo == "configurar":
+                    await sala.configurar(token, msg)
+                elif tipo == "iniciar":
+                    await sala.iniciar(token)
+                elif tipo == "proxima_rodada":
+                    await sala.proxima_rodada(token)
+                elif tipo == "jogar":
+                    await sala.jogar(token, list(msg.get("cartas", [])))
+                elif tipo == "passar":
+                    await sala.passar(token)
+                elif tipo == "devolver":
+                    await sala.devolver(token, list(msg.get("cartas", [])))
+                elif tipo == "gritar":
+                    await sala.gritar(token, str(msg.get("grito", "")))
+                elif tipo == "sair":
+                    await sala.sair(token)
+                    sala, token = None, None
+                else:
+                    raise JogadaInvalida(f"Mensagem desconhecida: {tipo!r}")
+            except (JogadaInvalida, ValueError, TypeError) as erro:
+                await ws.send_json({"tipo": "erro", "mensagem": str(erro)})
+    except WebSocketDisconnect:
+        pass
+    finally:
+        if sala is not None and token is not None:
+            await sala.desconectar(token, ws)
