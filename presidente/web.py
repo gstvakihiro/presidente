@@ -19,6 +19,7 @@ Protocolo (tudo em JSON):
 from __future__ import annotations
 
 import asyncio
+import os
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,16 +28,19 @@ from .motor import JogadaInvalida
 from .regras import Regras
 from .sessao import SessaoSolo
 
+# Sites autorizados a chamar a API. Em produção, defina a variável de ambiente
+# ORIGENS_PERMITIDAS com o endereço do app (vários separados por vírgula).
+ORIGENS = os.environ.get("ORIGENS_PERMITIDAS", "http://localhost:3100,http://127.0.0.1:3100").split(",")
+
 app = FastAPI(title="Presidente")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3100", "http://127.0.0.1:3100"],
+    allow_origins=[o.strip() for o in ORIGENS if o.strip()],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-REGRAS_PERMITIDAS = {"coringas", "revolucao",
-                     "contra_revolucao", "passou_fica_fora"}
+REGRAS_PERMITIDAS = {"coringas", "revolucao", "contra_revolucao", "passou_fica_fora"}
 
 
 @app.get("/api/saude")
@@ -70,8 +74,7 @@ async def jogo_solo(ws: WebSocket) -> None:
             tipo = msg.get("tipo")
             try:
                 if tipo == "nova_partida":
-                    regras = {k: bool(v) for k, v in (
-                        msg.get("regras") or {}).items() if k in REGRAS_PERMITIDAS}
+                    regras = {k: bool(v) for k, v in (msg.get("regras") or {}).items() if k in REGRAS_PERMITIDAS}
                     atraso = max(0.0, min(3.0, float(msg.get("atraso", 0.8))))
                     sessao = SessaoSolo(
                         n_bots=int(msg.get("bots", 3)),

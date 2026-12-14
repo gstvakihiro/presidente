@@ -177,6 +177,11 @@ export function Lobby({ conexao, onJogar, onReconectar }: Props) {
             <div className="rounded border border-rose-400/60 bg-rose-950/40 p-4">
               {conexao === "conectando" ? (
                 <p>Abrindo o portal…</p>
+              ) : conexao === "acordando" ? (
+                <p className="animate-pulse">
+                  ⏳ Despertando o servidor… No plano gratuito ele dorme quando ninguém está jogando e pode levar até 1
+                  minuto para acordar.
+                </p>
               ) : (
                 <>
                   <p className="font-bold text-rose-200">⚠ O portal para o servidor está fechado.</p>

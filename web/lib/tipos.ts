@@ -52,6 +52,7 @@ export type ConfigPartida = {
   regras: { coringas: boolean; revolucao: boolean; passou_fica_fora: boolean };
 };
 
-export type Conexao = "conectando" | "aberta" | "fechada";
+// "acordando": o servidor gratuito estava dormindo e o app está tentando de novo sozinho.
+export type Conexao = "conectando" | "acordando" | "aberta" | "fechada";
 
 export const HUMANO = 0;

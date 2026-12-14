@@ -4,6 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ConfigPartida, Conexao, EstadoT, EventoT } from "./tipos";
 
 const URL_PADRAO = process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:8100/ws/solo";
+// Servidores gratuitos "dormem" quando ninguém joga e levam cerca de 1 minuto para acordar.
+const TENTATIVAS_AUTOMATICAS = 25;
+const INTERVALO_MS = 4000;
 
 /** Conexão com o servidor do jogo: guarda o estado, o histórico e expõe as ações. */
 export function useJogo(url: string = URL_PADRAO) {
@@ -15,12 +18,26 @@ export function useJogo(url: string = URL_PADRAO) {
   const [ultimos, setUltimos] = useState<{ seq: number; eventos: EventoT[] }>({ seq: 0, eventos: [] });
   const [erro, setErro] = useState<{ seq: number; mensagem: string } | null>(null);
   const [tentativa, setTentativa] = useState(0);
+  const tentativasSeguidas = useRef(0);
 
   useEffect(() => {
     const socket = new WebSocket(url);
     ws.current = socket;
-    socket.onopen = () => setConexao("aberta");
-    socket.onclose = () => setConexao("fechada");
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    socket.onopen = () => {
+      tentativasSeguidas.current = 0;
+      setConexao("aberta");
+    };
+    socket.onclose = () => {
+      setEstado(null); // a partida vive na conexão: se ela caiu, a partida acabou
+      if (tentativasSeguidas.current < TENTATIVAS_AUTOMATICAS) {
+        tentativasSeguidas.current += 1;
+        setConexao("acordando");
+        espera = setTimeout(() => setTentativa((t) => t + 1), INTERVALO_MS);
+      } else {
+        setConexao("fechada");
+      }
+    };
     socket.onmessage = (mensagem) => {
       const msg = JSON.parse(mensagem.data);
       if (msg.tipo === "estado") {
@@ -32,7 +49,11 @@ export function useJogo(url: string = URL_PADRAO) {
         setErro((e) => ({ seq: (e?.seq ?? 0) + 1, mensagem: msg.mensagem }));
       }
     };
-    return () => socket.close();
+    return () => {
+      clearTimeout(espera);
+      socket.onclose = null;
+      socket.close();
+    };
   }, [url, tentativa]);
 
   const enviar = useCallback((msg: object) => {
@@ -48,6 +69,7 @@ export function useJogo(url: string = URL_PADRAO) {
     erroSeq: erro?.seq ?? 0,
     limparErro: () => setErro(null),
     reconectar: () => {
+      tentativasSeguidas.current = 0;
       setConexao("conectando");
       setTentativa((t) => t + 1);
     },
