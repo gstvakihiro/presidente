@@ -6,6 +6,8 @@
 
 **O clássico jogo de cartas Presidente num mundo de fantasia anime, direto no navegador.**
 
+[![CI](https://github.com/gstvakihiro/presidente/actions/workflows/ci.yml/badge.svg)](https://github.com/gstvakihiro/presidente/actions/workflows/ci.yml)
+
 ### [▶ Jogar agora](https://president-henna.vercel.app)
 
 <sub>O servidor roda num plano gratuito e "dorme" quando ninguém está jogando: a primeira visita pode levar até 1 minuto para carregar.</sub>
@@ -56,7 +58,7 @@ interface web, com testes automatizados em todas as camadas.
 | Motor do jogo e bots | Python 3.13 (sem dependências) |
 | Servidor | FastAPI + WebSocket |
 | Interface | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
-| Testes | pytest (44 testes, incluindo partidas inteiras pelo WebSocket) |
+| Testes | pytest (44 testes, incluindo partidas inteiras pelo WebSocket) + CI no GitHub Actions |
 | Hospedagem | Vercel (interface) e Render (servidor) |
 
 ## Arquitetura
@@ -105,7 +107,7 @@ python -m presidente --nivel dificil
 **Testes:**
 
 ```bash
-pip install pytest httpx
+pip install pytest httpx2
 pytest
 ```
 
