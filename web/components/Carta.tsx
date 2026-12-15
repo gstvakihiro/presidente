@@ -16,7 +16,7 @@ type Props = {
 const TAMANHOS = {
   p: "w-7 h-10 rounded-sm",
   m: "w-12 h-[68px] sm:w-16 sm:h-[91px] rounded-md",
-  g: "w-16 h-[91px] sm:w-20 sm:h-[114px] rounded-md",
+  g: "w-16 h-[91px] sm:w-20 sm:h-[114px] lg:baixa:w-16 lg:baixa:h-[91px] rounded-md",
 };
 
 const OURO = "#c9971c";

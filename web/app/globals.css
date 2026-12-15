@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Telas baixas (notebooks, ou Windows com escala de 125%): o layout fica mais compacto para caber sem rolar. */
+@custom-variant baixa (@media (max-height: 820px));
+
 @theme {
   --font-fantasia: "Cinzel", Georgia, serif; /* títulos de fantasia (isekai) */
   --font-impacto: "Bangers", Impact, sans-serif; /* gritos de mangá (shounen) */

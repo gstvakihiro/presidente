@@ -81,8 +81,8 @@ function EmblemaDe({ p, tamanho = 52, brilho, className }: { p: Personagem; tama
 /** Geometria da mesa redonda (telas grandes): altura da área, centro e tamanho da mesa, e o raio dos lugares. */
 function geometriaMesa(adversarios: number) {
   return adversarios > 4
-    ? { altura: "lg:h-[540px]", centro: 66, mesa: "lg:top-[66%] lg:h-[54%]", raioX: 42, raioY: 55, largura: "lg:w-36", compacto: true }
-    : { altura: "lg:h-[440px]", centro: 65, mesa: "lg:top-[65%] lg:h-[60%]", raioX: 39, raioY: 50, largura: "lg:w-48 xl:w-52", compacto: false };
+    ? { altura: "lg:h-[540px] lg:baixa:h-[420px]", centro: 66, mesa: "lg:top-[66%] lg:h-[54%]", raioX: 42, raioY: 55, largura: "lg:w-36", compacto: true }
+    : { altura: "lg:h-[440px] lg:baixa:h-[330px]", centro: 65, mesa: "lg:top-[65%] lg:h-[60%]", raioX: 39, raioY: 50, largura: "lg:w-48 xl:w-52", compacto: false };
 }
 
 /** Onde cada adversário senta em volta da mesa redonda (telas grandes): da esquerda, por cima, até a direita. */
@@ -171,16 +171,16 @@ function Adversario({
   return (
     <div
       style={daVez ? { borderColor: p.cor, boxShadow: `0 0 20px ${p.cor}aa` } : {}}
-      className={`janela flex min-w-0 flex-col gap-2 px-2 pb-3 pt-4 transition sm:min-w-44 sm:px-4 lg:min-w-0 ${compacto ? "lg:gap-1.5 lg:px-3 lg:pb-2 lg:pt-3" : ""} ${!jogador.ativo ? "opacity-60" : ""}`}
+      className={`janela flex min-w-0 flex-col gap-2 px-2 pb-3 pt-4 transition sm:min-w-44 sm:px-4 lg:min-w-0 ${compacto ? "lg:gap-1.5 lg:px-3 lg:pb-2 lg:pt-3" : "lg:baixa:gap-1.5 lg:baixa:pb-2 lg:baixa:pt-3"} ${!jogador.ativo ? "opacity-60" : ""}`}
     >
       {fala && <Grito key={`${fala.texto}-${grito?.id ?? 0}`} texto={fala.texto} cor={fala.cor} />}
       <div className="flex items-center gap-2 sm:gap-3">
         <div className={daVez ? "animate-flutua" : ""}>
-          <EmblemaDe p={p} brilho={daVez} className={`h-10 w-10 sm:h-13 sm:w-13 ${compacto ? "lg:h-10 lg:w-10" : ""}`} />
+          <EmblemaDe p={p} brilho={daVez} className={`h-10 w-10 sm:h-13 sm:w-13 ${compacto ? "lg:h-10 lg:w-10" : "lg:baixa:h-10 lg:baixa:w-10"}`} />
         </div>
         <div className="leading-tight">
           <div className="truncate font-fantasia text-base font-bold text-white sm:text-lg">{p.nome}</div>
-          <div className={`hidden text-xs tracking-wider text-cyan-200/80 sm:block ${compacto ? "lg:hidden" : ""}`}>
+          <div className={`hidden text-xs tracking-wider text-cyan-200/80 sm:block ${compacto ? "lg:hidden" : "lg:baixa:hidden"}`}>
             {p.classe.toUpperCase()} · LV.{p.nivel}
           </div>
           {fora && <div className="text-xs font-bold text-rose-300">📡 fora · servidor joga</div>}
@@ -317,7 +317,7 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
   const geo = geometriaMesa(adversarios);
 
   return (
-    <main ref={telaRef} className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-2 sm:gap-4 sm:p-4">
+    <main ref={telaRef} className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-2 sm:gap-4 sm:p-4 lg:baixa:gap-2 lg:baixa:pt-1 lg:baixa:pb-1">
       {/* Clarão vermelho da revolução */}
       <div ref={claraoRef} className="pointer-events-none fixed inset-0 z-30 bg-[radial-gradient(circle_at_50%_45%,rgba(244,63,94,.85),rgba(127,29,29,.4)_45%,transparent_75%)] opacity-0" />
       {/* Faixa "SUA VEZ!": só quando você abre o campo (início da rodada ou mesa limpa), para não cansar */}
@@ -387,9 +387,9 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
 
         {/* Campo de batalha: retângulo no celular, mesa redonda nas telas grandes */}
         <div
-          className={`relative col-span-3 flex min-h-52 basis-full flex-col items-center justify-center overflow-hidden rounded-xl border p-6 transition-colors duration-700 sm:min-h-64 lg:absolute lg:left-1/2 ${geo.mesa} lg:min-h-0 lg:w-[56%] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[50%] lg:border-2 ${
+          className={`relative col-span-3 flex min-h-52 basis-full flex-col items-center justify-center overflow-hidden rounded-xl border p-6 transition-colors duration-700 sm:min-h-64 lg:absolute lg:left-1/2 ${geo.mesa} lg:min-h-0 lg:w-[56%] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[50%] lg:border-2 lg:p-3 ${
             estado.revolucao
-              ? "lg:pt-20 border-rose-500/70 bg-[radial-gradient(ellipse_at_center,rgba(190,18,60,.45),rgba(15,23,42,.85)_70%)]"
+              ? "lg:pt-20 lg:baixa:pt-12 border-rose-500/70 bg-[radial-gradient(ellipse_at_center,rgba(190,18,60,.45),rgba(15,23,42,.85)_70%)]"
               : "border-cyan-300/40 bg-[radial-gradient(ellipse_at_center,rgba(14,116,144,.35),rgba(15,23,42,.8)_70%)]"
           }`}
         >
@@ -397,7 +397,7 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
           {estado.revolucao && (
             <>
               <div className="velocidade pointer-events-none absolute inset-[-50%] opacity-40" />
-              <span className="impacto absolute left-3 top-3 z-10 -rotate-6 text-3xl text-rose-500 sm:left-6 sm:top-4 sm:text-5xl lg:left-1/2 lg:top-[8%] lg:-translate-x-1/2 lg:whitespace-nowrap lg:text-3xl">
+              <span className="impacto absolute left-3 top-3 z-10 -rotate-6 text-3xl text-rose-500 sm:left-6 sm:top-4 sm:text-5xl lg:left-1/2 lg:top-[8%] lg:-translate-x-1/2 lg:whitespace-nowrap lg:text-3xl lg:baixa:top-[5%] lg:baixa:text-2xl">
                 革命 REVOLUÇÃO!!
               </span>
             </>
@@ -445,7 +445,7 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
 
       {/* Herói */}
       <section
-        className={`janela p-4 transition ${minhaVez || devolvendo ? "border-amber-300 shadow-[0_0_24px_rgba(251,191,36,.35)]" : ""}`}
+        className={`janela p-4 transition lg:baixa:p-3 ${minhaVez || devolvendo ? "border-amber-300 shadow-[0_0_24px_rgba(251,191,36,.35)]" : ""}`}
       >
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <div className="relative">
@@ -469,12 +469,12 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
         </div>
 
         {prazoDe(HUMANO) != null && (
-          <div className="mt-3">
+          <div className="mt-3 lg:baixa:mt-1">
             <BarraTempo prazo={prazoDe(HUMANO)!} agora={agora} />
           </div>
         )}
 
-        <div key={estado.rodada} className="flex min-h-36 flex-wrap items-start justify-center gap-1.5 pt-6 sm:flex-nowrap sm:gap-0 sm:pt-8">
+        <div key={estado.rodada} className="flex min-h-36 flex-wrap items-start justify-center gap-1.5 pt-6 sm:flex-nowrap sm:gap-0 sm:pt-8 lg:baixa:pt-3">
           {estado.mao.map((c, k) => {
             const meio = (n - 1) / 2;
             const giro = n > 1 ? (k - meio) * Math.min(3.5, 36 / n) : 0;
@@ -500,7 +500,7 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
           {n === 0 && <p className="py-8 font-fantasia tracking-widest text-cyan-100/50">SEM CARTAS NA MÃO</p>}
         </div>
 
-        <div className="mt-3 flex justify-center gap-4">
+        <div className="mt-3 flex justify-center gap-4 lg:baixa:mt-1">
           {devolvendo ? (
             <button
               disabled={selecionadas.length !== estado.devolucao}
@@ -514,14 +514,14 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
               <button
                 disabled={!minhaVez || !selecaoValida}
                 onClick={() => jogo.jogar(selecionadas)}
-                className="habilidade bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500 px-7 py-2 text-2xl text-slate-950 sm:px-12 sm:text-3xl"
+                className="habilidade bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500 px-7 py-2 text-2xl text-slate-950 sm:px-12 sm:text-3xl lg:baixa:py-1.5 lg:baixa:text-2xl"
               >
                 ATACAR!
               </button>
               <button
                 disabled={!estado.pode_passar}
                 onClick={jogo.passar}
-                className="habilidade bg-slate-900 px-6 py-2 text-2xl text-cyan-100 sm:px-10 sm:text-3xl"
+                className="habilidade bg-slate-900 px-6 py-2 text-2xl text-cyan-100 sm:px-10 sm:text-3xl lg:baixa:py-1.5 lg:baixa:text-2xl"
               >
                 RECUAR
               </button>
@@ -530,7 +530,10 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
         </div>
 
         {extras && (
-          <div className="mt-4 flex flex-wrap justify-center gap-2" aria-label="Gritos rápidos">
+          <div
+            className="mt-4 flex flex-wrap justify-center gap-2 lg:absolute lg:bottom-3 lg:right-3 lg:mt-0 lg:w-56 lg:justify-end"
+            aria-label="Gritos rápidos"
+          >
             {GRITOS.map((g) => (
               <button
                 key={g.id}

@@ -79,25 +79,25 @@ export function Lobby({ conexao, onJogar, onReconectar, sala }: Props) {
   const conectandoSala = sala.conexao === "conectando" || sala.conexao === "acordando";
 
   return (
-    <main className="flex flex-1 items-center justify-center p-4 sm:p-6 lg:px-10">
+    <main className="flex flex-1 items-center justify-center p-4 sm:p-6 lg:relative lg:px-10 lg:baixa:py-3">
       {/* Celular: uma coluna. Telas grandes: arte e modo | configuração | grupo rival. */}
       <div className="w-full max-w-2xl lg:grid lg:max-w-[1400px] lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)_300px] lg:items-center lg:gap-10">
-        <div className="mb-4 flex justify-end gap-2 lg:col-span-3 lg:mb-0">
+        <div className="mb-4 flex justify-end gap-2 lg:absolute lg:right-8 lg:top-4 lg:z-10 lg:mb-0">
           <BotaoTutorial autoAbrir comTexto />
           <BotaoSom />
         </div>
 
         <div className="lg:self-stretch lg:flex lg:flex-col lg:justify-center">
         <p className="text-center text-sm tracking-[0.4em] text-cyan-200/80 lg:text-left">— CRÔNICAS DA MESA —</p>
-        <h1 className="mt-1 text-center font-fantasia text-4xl font-black sm:text-6xl tracking-wide text-amber-300 [text-shadow:0_0_18px_rgba(251,191,36,.6),0_3px_0_#78350f] lg:text-left">
+        <h1 className="mt-1 text-center font-fantasia text-4xl font-black sm:text-6xl tracking-wide text-amber-300 [text-shadow:0_0_18px_rgba(251,191,36,.6),0_3px_0_#78350f] lg:text-left lg:baixa:text-5xl">
           PRESIDENTE
         </h1>
-        <p className="mx-auto mt-3 max-w-md text-center italic text-cyan-100/80 lg:mx-0 lg:text-left lg:text-lg">
+        <p className="mx-auto mt-3 max-w-md text-center italic text-cyan-100/80 lg:mx-0 lg:text-left lg:text-lg lg:baixa:mt-2 lg:baixa:text-base">
           Você foi invocado para um mundo onde as cartas decidem quem governa.
         </p>
 
         {/* Arte: cartas em leque sobre o círculo mágico (só em telas grandes) */}
-        <div className="relative my-4 hidden h-60 items-center justify-center lg:flex" aria-hidden>
+        <div className="relative my-4 hidden h-60 items-center justify-center lg:flex lg:baixa:my-2 lg:baixa:h-40" aria-hidden>
           <CirculoMagico revolucao={false} />
           <div className="animate-flutua relative flex">
             <div className="-rotate-[16deg] translate-y-3">
@@ -121,20 +121,20 @@ export function Lobby({ conexao, onJogar, onReconectar, sala }: Props) {
               role="tab"
               aria-selected={aba === m.id}
               onClick={() => setAba(m.id)}
-              className={`rounded-t-lg border border-b-0 py-2 font-impacto text-xl tracking-wider transition lg:rounded-lg lg:border-b lg:px-5 lg:py-4 lg:text-left ${
+              className={`rounded-t-lg border border-b-0 py-2 font-impacto text-xl tracking-wider transition lg:rounded-lg lg:border-b lg:px-5 lg:py-4 lg:text-left lg:baixa:py-2.5 ${
                 aba === m.id
                   ? "border-amber-300 bg-amber-300/15 text-amber-200 lg:shadow-[0_0_18px_rgba(251,191,36,.3)]"
                   : "border-cyan-300/30 text-cyan-100/70 hover:bg-slate-900"
               }`}
             >
-              <span className="lg:text-3xl">{m.texto}</span>
-              <span className="mt-1 hidden font-sans text-base font-semibold tracking-normal text-cyan-50/90 lg:block">{m.descricao}</span>
+              <span className="lg:text-3xl lg:baixa:text-2xl">{m.texto}</span>
+              <span className="mt-1 hidden font-sans text-base font-semibold tracking-normal text-cyan-50/90 lg:block lg:baixa:text-sm">{m.descricao}</span>
             </button>
           ))}
         </div>
         </div>
 
-        <div className="janela space-y-6 rounded-t-none p-5 sm:p-7 lg:rounded-lg">
+        <div className="janela space-y-6 rounded-t-none p-5 sm:p-7 lg:rounded-lg lg:baixa:space-y-4 lg:baixa:p-5">
           <div className="flex items-center justify-between border-b border-cyan-300/30 pb-2 text-sm tracking-widest text-cyan-200">
             <span>◆ STATUS DO HERÓI</span>
             <span>Classe: Invocado · Lv. 1</span>
@@ -152,7 +152,7 @@ export function Lobby({ conexao, onJogar, onReconectar, sala }: Props) {
 
           {aba === "solo" ? (
             <form
-              className="space-y-6"
+              className="space-y-6 lg:baixa:space-y-4"
               onSubmit={(e) => {
                 e.preventDefault();
                 sons.desbloquear();
