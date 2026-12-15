@@ -81,8 +81,8 @@ function EmblemaDe({ p, tamanho = 52, brilho, className }: { p: Personagem; tama
 /** Geometria da mesa redonda (telas grandes): altura da área, centro e tamanho da mesa, e o raio dos lugares. */
 function geometriaMesa(adversarios: number) {
   return adversarios > 4
-    ? { altura: "lg:h-[520px]", centro: 64, mesa: "lg:top-[64%] lg:h-[58%]", raioX: 42, raioY: 52, largura: "lg:w-36", compacto: true }
-    : { altura: "lg:h-[420px]", centro: 62, mesa: "lg:top-[62%] lg:h-[66%]", raioX: 39, raioY: 47, largura: "lg:w-48 xl:w-52", compacto: false };
+    ? { altura: "lg:h-[540px]", centro: 66, mesa: "lg:top-[66%] lg:h-[54%]", raioX: 42, raioY: 55, largura: "lg:w-36", compacto: true }
+    : { altura: "lg:h-[440px]", centro: 65, mesa: "lg:top-[65%] lg:h-[60%]", raioX: 39, raioY: 50, largura: "lg:w-48 xl:w-52", compacto: false };
 }
 
 /** Onde cada adversário senta em volta da mesa redonda (telas grandes): da esquerda, por cima, até a direita. */
@@ -389,7 +389,7 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
         <div
           className={`relative col-span-3 flex min-h-52 basis-full flex-col items-center justify-center overflow-hidden rounded-xl border p-6 transition-colors duration-700 sm:min-h-64 lg:absolute lg:left-1/2 ${geo.mesa} lg:min-h-0 lg:w-[56%] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[50%] lg:border-2 ${
             estado.revolucao
-              ? "border-rose-500/70 bg-[radial-gradient(ellipse_at_center,rgba(190,18,60,.45),rgba(15,23,42,.85)_70%)]"
+              ? "lg:pt-20 border-rose-500/70 bg-[radial-gradient(ellipse_at_center,rgba(190,18,60,.45),rgba(15,23,42,.85)_70%)]"
               : "border-cyan-300/40 bg-[radial-gradient(ellipse_at_center,rgba(14,116,144,.35),rgba(15,23,42,.8)_70%)]"
           }`}
         >
@@ -397,7 +397,7 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
           {estado.revolucao && (
             <>
               <div className="velocidade pointer-events-none absolute inset-[-50%] opacity-40" />
-              <span className="impacto absolute left-3 top-3 z-10 -rotate-6 text-3xl text-rose-500 sm:left-6 sm:top-4 sm:text-5xl lg:left-1/2 lg:top-3 lg:-translate-x-1/2 lg:whitespace-nowrap lg:text-4xl">
+              <span className="impacto absolute left-3 top-3 z-10 -rotate-6 text-3xl text-rose-500 sm:left-6 sm:top-4 sm:text-5xl lg:left-1/2 lg:top-[8%] lg:-translate-x-1/2 lg:whitespace-nowrap lg:text-3xl">
                 革命 REVOLUÇÃO!!
               </span>
             </>
