@@ -7,8 +7,23 @@ import type { ConfigPartida, Conexao } from "@/lib/tipos";
 import { useParametroUrl } from "@/lib/url";
 import type { Sala } from "@/lib/useSala";
 import { BotaoSom } from "./BotaoSom";
+import { Carta } from "./Carta";
+import { CirculoMagico } from "./CirculoMagico";
+import { Emblema } from "./Emblema";
 import { AvisoAcordando, CaixasDeRegras, EscolhaNivel } from "./Opcoes";
 import { BotaoTutorial } from "./Tutorial";
+
+// Cartas da arte do menu (só aparência).
+const ARTE = [
+  { id: "K-♠", valor: 13, nome: "K", naipe: "♠", coringa: false },
+  { id: "A-♥", valor: 14, nome: "A", naipe: "♥", coringa: false },
+  { id: "2-♣", valor: 15, nome: "2", naipe: "♣", coringa: false },
+];
+
+const MODOS = [
+  { id: "solo", texto: "CONTRA BOTS", descricao: "Treine contra aventureiros controlados pelo computador." },
+  { id: "amigos", texto: "COM AMIGOS", descricao: "Crie uma sala, mande o convite e os bots completam a mesa." },
+] as const;
 
 const VELOCIDADES = [
   { nome: "Agilidade MAX", atraso: 0.3 },
@@ -64,44 +79,62 @@ export function Lobby({ conexao, onJogar, onReconectar, sala }: Props) {
   const conectandoSala = sala.conexao === "conectando" || sala.conexao === "acordando";
 
   return (
-    <main className="flex flex-1 items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-2xl">
-        <div className="mb-4 flex justify-end gap-2">
+    <main className="flex flex-1 items-center justify-center p-4 sm:p-6 lg:px-10">
+      {/* Celular: uma coluna. Telas grandes: arte e modo | configuração | grupo rival. */}
+      <div className="w-full max-w-2xl lg:grid lg:max-w-[1400px] lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)_300px] lg:items-center lg:gap-10">
+        <div className="mb-4 flex justify-end gap-2 lg:col-span-3 lg:mb-0">
           <BotaoTutorial autoAbrir comTexto />
           <BotaoSom />
         </div>
-        <p className="text-center text-sm tracking-[0.4em] text-cyan-200/80">— CRÔNICAS DA MESA —</p>
-        <h1 className="mt-1 text-center font-fantasia text-4xl font-black sm:text-6xl tracking-wide text-amber-300 [text-shadow:0_0_18px_rgba(251,191,36,.6),0_3px_0_#78350f]">
+
+        <div className="lg:self-stretch lg:flex lg:flex-col lg:justify-center">
+        <p className="text-center text-sm tracking-[0.4em] text-cyan-200/80 lg:text-left">— CRÔNICAS DA MESA —</p>
+        <h1 className="mt-1 text-center font-fantasia text-4xl font-black sm:text-6xl tracking-wide text-amber-300 [text-shadow:0_0_18px_rgba(251,191,36,.6),0_3px_0_#78350f] lg:text-left">
           PRESIDENTE
         </h1>
-        <p className="mx-auto mt-3 max-w-md text-center italic text-cyan-100/80">
+        <p className="mx-auto mt-3 max-w-md text-center italic text-cyan-100/80 lg:mx-0 lg:text-left lg:text-lg">
           Você foi invocado para um mundo onde as cartas decidem quem governa.
         </p>
 
-        {/* Abas: contra bots ou com amigos */}
-        <div className="mt-6 grid grid-cols-2 gap-2" role="tablist">
-          {([
-            ["solo", "⚔️ CONTRA BOTS"],
-            ["amigos", "🤝 COM AMIGOS"],
-          ] as const).map(([id, texto]) => (
+        {/* Arte: cartas em leque sobre o círculo mágico (só em telas grandes) */}
+        <div className="relative my-4 hidden h-60 items-center justify-center lg:flex" aria-hidden>
+          <CirculoMagico revolucao={false} />
+          <div className="animate-flutua relative flex">
+            <div className="-rotate-[16deg] translate-y-3">
+              <Carta tamanho="g" />
+            </div>
+            {ARTE.map((c, k) => (
+              <div key={c.id} className="-ml-9" style={{ rotate: `${[-5, 6, 16][k]}deg`, translate: k === 2 ? "0 12px" : undefined }}>
+                <Carta carta={c} tamanho="g" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Modo: abas no celular, cartões grandes nas telas grandes */}
+        <span className="mb-2 hidden text-sm font-bold tracking-[0.2em] text-cyan-200 lg:block">ESCOLHA O MODO</span>
+        <div className="mt-6 grid grid-cols-2 gap-2 lg:mt-0 lg:grid-cols-1 lg:gap-3" role="tablist">
+          {MODOS.map((m) => (
             <button
-              key={id}
+              key={m.id}
               type="button"
               role="tab"
-              aria-selected={aba === id}
-              onClick={() => setAba(id)}
-              className={`rounded-t-lg border border-b-0 py-2 font-impacto text-xl tracking-wider transition ${
-                aba === id
-                  ? "border-amber-300 bg-amber-300/15 text-amber-200"
+              aria-selected={aba === m.id}
+              onClick={() => setAba(m.id)}
+              className={`rounded-t-lg border border-b-0 py-2 font-impacto text-xl tracking-wider transition lg:rounded-lg lg:border-b lg:px-5 lg:py-4 lg:text-left ${
+                aba === m.id
+                  ? "border-amber-300 bg-amber-300/15 text-amber-200 lg:shadow-[0_0_18px_rgba(251,191,36,.3)]"
                   : "border-cyan-300/30 text-cyan-100/70 hover:bg-slate-900"
               }`}
             >
-              {texto}
+              <span className="lg:text-3xl">{m.texto}</span>
+              <span className="mt-1 hidden font-sans text-base font-semibold tracking-normal text-cyan-50/90 lg:block">{m.descricao}</span>
             </button>
           ))}
         </div>
+        </div>
 
-        <div className="janela space-y-6 rounded-t-none p-5 sm:p-7">
+        <div className="janela space-y-6 rounded-t-none p-5 sm:p-7 lg:rounded-lg">
           <div className="flex items-center justify-between border-b border-cyan-300/30 pb-2 text-sm tracking-widest text-cyan-200">
             <span>◆ STATUS DO HERÓI</span>
             <span>Classe: Invocado · Lv. 1</span>
@@ -126,7 +159,7 @@ export function Lobby({ conexao, onJogar, onReconectar, sala }: Props) {
                 onJogar({ ...config, nome });
               }}
             >
-              <div>
+              <div className="lg:hidden">
                 <span className="text-sm font-bold tracking-wider text-cyan-200">GRUPO RIVAL · {config.bots} AVENTUREIROS</span>
                 <div className="mt-2 flex items-center gap-4">
                   <input
@@ -139,14 +172,7 @@ export function Lobby({ conexao, onJogar, onReconectar, sala }: Props) {
                   />
                   <div className="flex flex-wrap gap-1.5">
                     {PERSONAGENS.slice(0, config.bots).map((p) => (
-                      <span
-                        key={p.nome}
-                        title={`${p.nome} (${p.classe})`}
-                        style={{ borderColor: p.cor, boxShadow: `0 0 8px ${p.cor}` }}
-                        className="flex h-9 w-9 rotate-45 items-center justify-center border-2 bg-slate-950"
-                      >
-                        <span className="-rotate-45 text-base">{p.icone}</span>
-                      </span>
+                      <Emblema key={p.nome} classe={p.emblema} cor={p.cor} tamanho={38} titulo={`${p.nome} (${p.classe})`} />
                     ))}
                   </div>
                 </div>
@@ -248,6 +274,71 @@ export function Lobby({ conexao, onJogar, onReconectar, sala }: Props) {
             </div>
           )}
         </div>
+
+        {/* 3ª coluna (telas grandes): o grupo rival ou como funciona a sala */}
+        <aside className="hidden flex-col gap-3 lg:flex lg:self-stretch lg:justify-center">
+          {aba === "solo" ? (
+            <>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold tracking-[0.2em] text-cyan-200">GRUPO RIVAL</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label="Menos adversários"
+                    disabled={config.bots <= 2}
+                    onClick={() => setConfig({ ...config, bots: config.bots - 1 })}
+                    className="h-9 w-9 rounded border border-cyan-300/50 bg-slate-950 text-xl text-cyan-100 enabled:hover:border-amber-300 disabled:opacity-30"
+                  >
+                    −
+                  </button>
+                  <span className="w-6 text-center font-impacto text-2xl text-amber-200">{config.bots}</span>
+                  <button
+                    type="button"
+                    aria-label="Mais adversários"
+                    disabled={config.bots >= 7}
+                    onClick={() => setConfig({ ...config, bots: config.bots + 1 })}
+                    className="h-9 w-9 rounded border border-cyan-300/50 bg-slate-950 text-xl text-cyan-100 enabled:hover:border-amber-300 disabled:opacity-30"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+              {PERSONAGENS.slice(0, config.bots).map((p) => (
+                <div
+                  key={p.nome}
+                  style={{ borderColor: p.cor + "66" }}
+                  className="animate-pop flex items-center gap-3 rounded-lg border bg-slate-950/55 px-3 py-2"
+                >
+                  <Emblema classe={p.emblema} cor={p.cor} tamanho={46} />
+                  <div className="leading-tight">
+                    <div className="font-fantasia text-lg font-bold text-white">{p.nome}</div>
+                    <div className="text-xs tracking-wider text-cyan-200/80">
+                      {p.classe.toUpperCase()} · LV.{p.nivel}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </>
+          ) : (
+            <>
+              <span className="text-sm font-bold tracking-[0.2em] text-cyan-200">COMO FUNCIONA</span>
+              {[
+                ["1", "Crie a sala", "Você vira o dono e escolhe as regras."],
+                ["2", "Mande o convite", "O link já leva seus amigos direto para a sala."],
+                ["3", "Bots completam", "Lugares vazios ficam com aventureiros."],
+                ["4", "30 s por jogada", "Quem demora ou cai, o servidor joga por ele."],
+              ].map(([n, titulo, texto]) => (
+                <div key={n} className="flex gap-3 rounded-lg border border-cyan-300/30 bg-slate-950/55 px-3 py-2.5">
+                  <span className="font-impacto text-3xl leading-none text-amber-300">{n}</span>
+                  <div className="leading-tight">
+                    <div className="font-bold text-white">{titulo}</div>
+                    <div className="text-sm text-cyan-100/80">{texto}</div>
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+        </aside>
       </div>
     </main>
   );

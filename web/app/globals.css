@@ -13,6 +13,11 @@
   --animate-girar-reverso: girar 14s linear infinite reverse;
   --animate-aura: aura 1.4s ease-in-out infinite;
   --animate-flutua: flutua 3s ease-in-out infinite;
+  --animate-voar: voar 0.55s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  --animate-dar: dar 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  --animate-faixa: faixa 1.6s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  --animate-revelar: revelar 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  --animate-carimbo: carimbo 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
 
   @keyframes pop {
     0% { transform: scale(1.8) translateY(-30px); opacity: 0; filter: brightness(3); }
@@ -28,6 +33,30 @@
   @keyframes aura {
     0%, 100% { box-shadow: 0 0 10px 2px rgba(103, 232, 249, 0.5); }
     50% { box-shadow: 0 0 26px 8px rgba(103, 232, 249, 0.9); }
+  }
+  /* Carta voando do lugar de quem jogou até o centro da mesa (--dx/--dy = de onde veio). */
+  @keyframes voar {
+    from { transform: translate(var(--dx, 0px), var(--dy, -120px)) rotate(-30deg) scale(0.5); opacity: 0.2; }
+    to { transform: none; opacity: 1; }
+  }
+  /* Carta chegando na sua mão, vinda do monte no centro. */
+  @keyframes dar {
+    from { transform: translate(var(--dx, 0px), -260px) scale(0.35); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  /* Faixa "SUA VEZ!" atravessando a tela inteira. */
+  @keyframes faixa {
+    0% { transform: translateX(-120vw) skewX(-14deg); }
+    18%, 70% { transform: translateX(0) skewX(-14deg); }
+    100% { transform: translateX(120vw) skewX(-14deg); }
+  }
+  @keyframes revelar {
+    from { opacity: 0; transform: translateX(-48px) scale(0.92); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes carimbo {
+    from { transform: scale(3) rotate(-14deg); opacity: 0; }
+    to { transform: scale(1) rotate(-6deg); opacity: 1; }
   }
   @keyframes flutua {
     0%, 100% { transform: translateY(0); }
@@ -86,4 +115,10 @@ body {
 /* Linhas de velocidade saindo do centro. */
 @utility velocidade {
   background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.18) 0deg 1.5deg, transparent 1.5deg 7deg);
+}
+
+/* Quem prefere menos movimento não vê tremor nem faixa. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-voar, .animate-dar, .animate-revelar, .animate-carimbo { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+  .animate-faixa { display: none; }
 }

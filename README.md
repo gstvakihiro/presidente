@@ -40,9 +40,11 @@ interface web, com testes automatizados em todas as camadas.
     pública: nunca espia a mão de ninguém.
 - **Servidor autoritativo:** o navegador só envia intenções ("quero jogar estas cartas"). Toda validação acontece no
   servidor, e cada jogador recebe só a própria mão (nem as trocas de cartas dos outros vazam).
-- **Visual anime:** janelas de status no estilo isekai, círculo mágico, gritos de mangá, sons sintetizados com a
-  Web Audio API e tutorial interativo.
-- **Responsivo:** funciona no computador e no celular.
+- **Visual anime:** mesa redonda com círculo mágico, cartas e emblemas de classe desenhados em SVG, animações
+  (cartas voando até a mesa, distribuição, tremor da revolução, faixa "SUA VEZ!", ranking revelado do último para o
+  primeiro), gritos de mangá, sons sintetizados com a Web Audio API e tutorial interativo.
+- **Responsivo:** no computador, mesa redonda e menu em três colunas; no celular, tudo em uma coluna com a mão em
+  duas fileiras para tocar com o dedo.
 - **Regras configuráveis:** revolução, coringas e "quem passa fica fora" podem ser ligados no menu.
 
 ## Telas

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PERSONAGENS } from "@/lib/personagens";
 import type { Sala } from "@/lib/useSala";
 import { BotaoSom } from "./BotaoSom";
+import { Emblema } from "./Emblema";
 import { AvisoAcordando, CaixasDeRegras, EscolhaNivel } from "./Opcoes";
 import { BotaoTutorial } from "./Tutorial";
 
@@ -71,12 +72,7 @@ export function SalaEspera({ sala }: { sala: Sala }) {
                     p.voce ? "border-amber-300/70" : "border-cyan-300/30"
                   }`}
                 >
-                  <span
-                    style={{ borderColor: CORES_HEROIS[i % CORES_HEROIS.length] }}
-                    className="flex h-8 w-8 rotate-45 items-center justify-center border-2 bg-slate-950"
-                  >
-                    <span className="-rotate-45">🌀</span>
-                  </span>
+                  <Emblema classe="invocado" cor={CORES_HEROIS[i % CORES_HEROIS.length]} tamanho={36} />
                   <span className="flex-1 truncate font-bold text-white">
                     {p.nome} {p.voce && <span className="text-xs font-normal text-cyan-200">(você)</span>}
                   </span>
@@ -86,9 +82,7 @@ export function SalaEspera({ sala }: { sala: Sala }) {
               ))}
               {PERSONAGENS.slice(0, bots).map((p) => (
                 <li key={p.nome} className="flex items-center gap-3 rounded border border-dashed border-cyan-300/20 px-3 py-2 opacity-70">
-                  <span style={{ borderColor: p.cor }} className="flex h-8 w-8 rotate-45 items-center justify-center border-2 bg-slate-950">
-                    <span className="-rotate-45">{p.icone}</span>
-                  </span>
+                  <Emblema classe={p.emblema} cor={p.cor} tamanho={36} />
                   <span className="flex-1 truncate">
                     {p.nome} <span className="text-xs text-cyan-200/70">bot · {p.classe}</span>
                   </span>

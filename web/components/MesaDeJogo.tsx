@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { personagem, RANKS, type Personagem } from "@/lib/personagens";
 import { sons } from "@/lib/sons";
 import { useSonsDoJogo } from "@/lib/useSons";
@@ -8,6 +8,7 @@ import { GRITOS, HUMANO, type EstadoT, type EventoT, type ExtrasSala, type Jogad
 import { Carta } from "./Carta";
 import { BotaoSom } from "./BotaoSom";
 import { CirculoMagico } from "./CirculoMagico";
+import { Emblema } from "./Emblema";
 import { BotaoTutorial } from "./Tutorial";
 
 const valorDoId = (id: string) => Number(id.split("-")[0]);
@@ -71,15 +72,37 @@ function Rank({ titulo, grande }: { titulo: string | null; grande?: boolean }) {
   );
 }
 
-function Emblema({ p, grande, brilho }: { p: Personagem; grande?: boolean; brilho?: boolean }) {
+function EmblemaDe({ p, tamanho = 52, brilho, className }: { p: Personagem; tamanho?: number; brilho?: boolean; className?: string }) {
   return (
-    <span
-      style={{ borderColor: p.cor, boxShadow: `0 0 ${brilho ? 22 : 10}px ${p.cor}` }}
-      className={`flex shrink-0 rotate-45 items-center justify-center border-2 bg-slate-950 ${grande ? "h-12 w-12" : "h-11 w-11"}`}
-    >
-      <span className={`-rotate-45 ${grande ? "text-2xl" : "text-xl"}`}>{p.icone}</span>
-    </span>
+    <Emblema classe={p.emblema} cor={p.cor} tamanho={tamanho} brilho={brilho} titulo={`${p.nome}, ${p.classe}`} className={className} />
   );
+}
+
+/** Geometria da mesa redonda (telas grandes): altura da área, centro e tamanho da mesa, e o raio dos lugares. */
+function geometriaMesa(adversarios: number) {
+  return adversarios > 4
+    ? { altura: "lg:h-[520px]", centro: 64, mesa: "lg:top-[64%] lg:h-[58%]", raioX: 42, raioY: 52, largura: "lg:w-36", compacto: true }
+    : { altura: "lg:h-[420px]", centro: 62, mesa: "lg:top-[62%] lg:h-[66%]", raioX: 39, raioY: 47, largura: "lg:w-48 xl:w-52", compacto: false };
+}
+
+/** Onde cada adversário senta em volta da mesa redonda (telas grandes): da esquerda, por cima, até a direita. */
+function lugarNaMesa(k: number, total: number) {
+  const grau = total === 1 ? 90 : 180 - (k * 180) / (total - 1);
+  const a = (grau * Math.PI) / 180;
+  return { cos: Math.cos(a), sen: Math.sin(a) };
+}
+
+/** De onde as cartas jogadas por cada assento saem voando (celular e telas grandes). */
+function origemDoVoo(i: number, total: number): CSSProperties {
+  if (i === HUMANO) return { "--dxm": "0px", "--dym": "260px", "--dxl": "0px", "--dyl": "330px" } as CSSProperties;
+  const k = i - 1;
+  const { cos, sen } = lugarNaMesa(k, total - 1);
+  return {
+    "--dxm": `${((k % 3) - 1) * 110}px`,
+    "--dym": "-190px",
+    "--dxl": `${Math.round(cos * 400)}px`,
+    "--dyl": `${Math.round(-sen * 200)}px`,
+  } as CSSProperties;
 }
 
 function Grito({ texto, cor = "#fff" }: { texto: string; cor?: string }) {
@@ -122,16 +145,18 @@ function BarraTempo({ prazo, agora }: { prazo: number; agora: number }) {
 }
 
 function Adversario({
-  i, jogadores, daVez, posicao, ultimoEvento, grito, prazo, agora,
+  i, jogadores, daVez, posicao, lugarFinal, ultimoEvento, grito, prazo, agora, compacto,
 }: {
   i: number;
   jogadores: JogadorT[];
   daVez: boolean;
-  posicao?: number;
+  posicao?: number; // em que lugar saiu (só quem terminou as cartas)
+  lugarFinal?: number; // colocação no fim da rodada (inclui o último)
   ultimoEvento?: EventoT;
   grito?: { texto: string; id: number; em: number };
   prazo?: number | null;
   agora: number;
+  compacto?: boolean; // mesa cheia (telas grandes): cartão menor, sem a linha da classe
 }) {
   const jogador = jogadores[i];
   const p = personagem(jogadores, i);
@@ -146,16 +171,16 @@ function Adversario({
   return (
     <div
       style={daVez ? { borderColor: p.cor, boxShadow: `0 0 20px ${p.cor}aa` } : {}}
-      className={`janela flex min-w-0 flex-col gap-2 px-2 pb-3 pt-4 transition sm:min-w-44 sm:px-4 ${!jogador.ativo ? "opacity-60" : ""}`}
+      className={`janela flex min-w-0 flex-col gap-2 px-2 pb-3 pt-4 transition sm:min-w-44 sm:px-4 lg:min-w-0 ${compacto ? "lg:gap-1.5 lg:px-3 lg:pb-2 lg:pt-3" : ""} ${!jogador.ativo ? "opacity-60" : ""}`}
     >
       {fala && <Grito key={`${fala.texto}-${grito?.id ?? 0}`} texto={fala.texto} cor={fala.cor} />}
       <div className="flex items-center gap-2 sm:gap-3">
         <div className={daVez ? "animate-flutua" : ""}>
-          <Emblema p={p} brilho={daVez} />
+          <EmblemaDe p={p} brilho={daVez} className={`h-10 w-10 sm:h-13 sm:w-13 ${compacto ? "lg:h-10 lg:w-10" : ""}`} />
         </div>
         <div className="leading-tight">
           <div className="truncate font-fantasia text-base font-bold text-white sm:text-lg">{p.nome}</div>
-          <div className="hidden text-xs tracking-wider text-cyan-200/80 sm:block">
+          <div className={`hidden text-xs tracking-wider text-cyan-200/80 sm:block ${compacto ? "lg:hidden" : ""}`}>
             {p.classe.toUpperCase()} · LV.{p.nivel}
           </div>
           {fora && <div className="text-xs font-bold text-rose-300">📡 fora · servidor joga</div>}
@@ -165,7 +190,7 @@ function Adversario({
       {prazo != null && <BarraTempo prazo={prazo} agora={agora} />}
       {jogador.ativo ? (
         <div className="flex items-center gap-2">
-          <div className="hidden -space-x-4 sm:flex">
+          <div className="hidden -space-x-4 sm:flex lg:hidden">
             {Array.from({ length: Math.min(jogador.cartas, 7) }).map((_, k) => (
               <Carta key={k} tamanho="p" giro={(k - 3) * 3} />
             ))}
@@ -179,7 +204,7 @@ function Adversario({
           </div>
         </div>
       ) : (
-        <span className="text-sm font-bold tracking-wider text-amber-300 sm:text-base">★ {posicao}º LUGAR</span>
+        <span className="text-sm font-bold tracking-wider text-amber-300 sm:text-base">★ {posicao ?? lugarFinal}º LUGAR</span>
       )}
     </div>
   );
@@ -197,6 +222,26 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
     const id = setInterval(() => setAgora(Date.now()), 250);
     return () => clearInterval(id);
   }, [extras]);
+
+  // Revolução: a tela treme e pisca em vermelho.
+  const telaRef = useRef<HTMLElement>(null);
+  const claraoRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const virou = jogo.ultimos.eventos.some((e) => e.tipo === "revolucao" || e.tipo === "contra_revolucao");
+    if (!virou || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    telaRef.current?.animate(
+      [
+        { transform: "none" },
+        { transform: "translate(-9px, 4px)" },
+        { transform: "translate(8px, -5px)" },
+        { transform: "translate(-6px, 3px)" },
+        { transform: "translate(4px, -2px)" },
+        { transform: "none" },
+      ],
+      { duration: 550 },
+    );
+    claraoRef.current?.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 800, easing: "ease-out" });
+  }, [jogo.ultimos]);
 
   const eu = estado.jogadores[HUMANO];
   const nomes = estado.jogadores.map((_, i) => personagem(estado.jogadores, i).nome);
@@ -267,9 +312,22 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
   else if (estado.fase === "jogando" && estado.vez !== null) dica = `Turno de ${nomes[estado.vez]}…`;
 
   const n = estado.mao.length;
+  const total = estado.jogadores.length;
+  const adversarios = total - 1;
+  const geo = geometriaMesa(adversarios);
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-2 sm:gap-4 sm:p-4">
+    <main ref={telaRef} className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-2 sm:gap-4 sm:p-4">
+      {/* Clarão vermelho da revolução */}
+      <div ref={claraoRef} className="pointer-events-none fixed inset-0 z-30 bg-[radial-gradient(circle_at_50%_45%,rgba(244,63,94,.85),rgba(127,29,29,.4)_45%,transparent_75%)] opacity-0" />
+      {/* Faixa "SUA VEZ!" (recomeça a cada vez que chega a sua vez) */}
+      {minhaVez && (
+        <div key={jogo.ultimos.seq} className="pointer-events-none fixed inset-x-0 top-[38%] z-30 flex justify-center overflow-hidden py-6">
+          <div className="animate-faixa border-y-[3px] border-black bg-gradient-to-r from-amber-500 via-amber-200 to-amber-500 px-16 py-1 shadow-[0_0_40px_rgba(251,191,36,.6)] sm:px-28">
+            <span className="block skew-x-[14deg] font-impacto text-6xl tracking-wider text-slate-900 sm:text-8xl">SUA VEZ!</span>
+          </div>
+        </div>
+      )}
       <header className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 sm:gap-4">
           <span className="hidden font-fantasia text-xl font-black sm:inline sm:text-2xl tracking-wide text-amber-300 [text-shadow:0_0_12px_rgba(251,191,36,.5)]">
@@ -294,28 +352,42 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
         </div>
       </header>
 
-      <section className="grid grid-cols-3 gap-2 pt-10 sm:flex sm:flex-wrap sm:justify-center sm:gap-4">
-        {estado.jogadores.map((j, i) =>
-          i === HUMANO ? null : (
+      <div className="flex flex-1 gap-4">
+      <section
+        className={`grid flex-1 grid-cols-3 gap-2 pt-10 sm:flex sm:flex-wrap sm:justify-center sm:gap-4 lg:relative lg:block lg:pt-0 ${
+          geo.altura
+        }`}
+      >
+        {estado.jogadores.map((j, i) => {
+          if (i === HUMANO) return null;
+          const { cos, sen } = lugarNaMesa(i - 1, adversarios);
+          const lugar = { "--x": `${50 + geo.raioX * cos}%`, "--y": `${geo.centro - geo.raioY * sen}%` } as CSSProperties;
+          return (
+            <div
+              key={i}
+              style={lugar}
+              className={`min-w-0 lg:absolute lg:left-(--x) lg:top-(--y) lg:z-10 lg:-translate-x-1/2 lg:-translate-y-1/2 ${geo.largura}`}
+            >
             <Adversario
               key={i}
               i={i}
               jogadores={estado.jogadores}
               daVez={estado.vez === i}
               posicao={colocacoes.get(i)}
+              lugarFinal={(estado.resultado?.findIndex((r) => r.jogador === i) ?? -1) + 1 || undefined}
               ultimoEvento={ultimoEvento}
               grito={extras?.gritos[i]}
               prazo={prazoDe(i)}
               agora={agora}
+              compacto={geo.compacto}
             />
-          ),
-        )}
-      </section>
+            </div>
+          );
+        })}
 
-      {/* Campo de batalha */}
-      <section className="flex min-h-52 flex-1 gap-4 sm:min-h-64">
+        {/* Campo de batalha: retângulo no celular, mesa redonda nas telas grandes */}
         <div
-          className={`relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-xl border p-6 transition-colors duration-700 ${
+          className={`relative col-span-3 flex min-h-52 basis-full flex-col items-center justify-center overflow-hidden rounded-xl border p-6 transition-colors duration-700 sm:min-h-64 lg:absolute lg:left-1/2 ${geo.mesa} lg:min-h-0 lg:w-[56%] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[50%] lg:border-2 ${
             estado.revolucao
               ? "border-rose-500/70 bg-[radial-gradient(ellipse_at_center,rgba(190,18,60,.45),rgba(15,23,42,.85)_70%)]"
               : "border-cyan-300/40 bg-[radial-gradient(ellipse_at_center,rgba(14,116,144,.35),rgba(15,23,42,.8)_70%)]"
@@ -325,20 +397,26 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
           {estado.revolucao && (
             <>
               <div className="velocidade pointer-events-none absolute inset-[-50%] opacity-40" />
-              <span className="impacto absolute left-3 top-3 -rotate-6 text-3xl text-rose-500 sm:left-6 sm:top-4 sm:text-5xl">
+              <span className="impacto absolute left-3 top-3 z-10 -rotate-6 text-3xl text-rose-500 sm:left-6 sm:top-4 sm:text-5xl lg:left-1/2 lg:top-3 lg:-translate-x-1/2 lg:whitespace-nowrap lg:text-4xl">
                 革命 REVOLUÇÃO!!
               </span>
             </>
           )}
           {estado.mesa ? (
             <>
-              <div key={`${estado.mesa.jogador}-${estado.mesa.cartas.map((c) => c.id).join()}`} className="relative flex -space-x-4">
+              <div
+                key={`${estado.mesa.jogador}-${estado.mesa.cartas.map((c) => c.id).join()}`}
+                style={origemDoVoo(estado.mesa.jogador, total)}
+                className="relative flex -space-x-4 [--dx:var(--dxm)] [--dy:var(--dym)] lg:[--dx:var(--dxl)] lg:[--dy:var(--dyl)]"
+              >
                 {estado.mesa.cartas.map((c, k) => (
-                  <Carta key={c.id} carta={c} tamanho="g" animar giro={GIROS[k % GIROS.length]} />
+                  <div key={c.id} className="animate-voar" style={{ animationDelay: `${k * 70}ms` }}>
+                    <Carta carta={c} tamanho="g" giro={GIROS[k % GIROS.length]} />
+                  </div>
                 ))}
               </div>
-              <p className="relative mt-4 rounded border border-cyan-300/40 bg-slate-950/70 px-3 text-sm font-bold tracking-wider">
-                {personagem(estado.jogadores, estado.mesa.jogador).icone} {nomes[estado.mesa.jogador]}
+              <p className="relative mt-4 flex items-center gap-1.5 rounded border border-cyan-300/40 bg-slate-950/70 px-2 text-sm font-bold tracking-wider">
+                <EmblemaDe p={personagem(estado.jogadores, estado.mesa.jogador)} tamanho={18} /> {nomes[estado.mesa.jogador]}
               </p>
             </>
           ) : (
@@ -347,12 +425,13 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
             </p>
           )}
           {textos.length > 0 && (
-            <p className="absolute bottom-2 left-2 right-2 truncate text-center text-xs text-amber-200 md:hidden">
+            <p className="absolute bottom-2 left-2 right-2 truncate text-center text-xs text-amber-200 lg:bottom-5 lg:left-[18%] lg:right-[18%] xl:hidden">
               {textos[textos.length - 1]}
             </p>
           )}
         </div>
-        <aside className="janela hidden w-72 flex-col overflow-hidden p-4 text-sm md:flex">
+        </section>
+        <aside className="janela hidden w-72 shrink-0 flex-col overflow-hidden p-4 text-sm xl:flex">
           <h2 className="mb-2 border-b border-cyan-300/30 pb-1 text-xs font-bold tracking-[0.3em] text-cyan-200">◆ REGISTRO DE BATALHA</h2>
           <ol className="flex flex-1 flex-col justify-end gap-1">
             {textos.map((t, k) => (
@@ -362,7 +441,7 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
             ))}
           </ol>
         </aside>
-      </section>
+      </div>
 
       {/* Herói */}
       <section
@@ -373,7 +452,7 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
             {meuGrito && agora - meuGrito.em < DURACAO_GRITO_MS && (
               <Grito key={meuGrito.id} texto={meuGrito.texto} cor="#fef08a" />
             )}
-            <Emblema p={euP} grande brilho={minhaVez} />
+            <EmblemaDe p={euP} tamanho={60} brilho={minhaVez} />
           </div>
           <div className="leading-tight">
             <div className="font-fantasia text-xl font-bold text-white">{eu.nome}</div>
@@ -395,7 +474,7 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
           </div>
         )}
 
-        <div className="flex min-h-36 flex-wrap items-start justify-center gap-1.5 pt-6 sm:flex-nowrap sm:gap-0 sm:pt-8">
+        <div key={estado.rodada} className="flex min-h-36 flex-wrap items-start justify-center gap-1.5 pt-6 sm:flex-nowrap sm:gap-0 sm:pt-8">
           {estado.mao.map((c, k) => {
             const meio = (n - 1) / 2;
             const giro = n > 1 ? (k - meio) * Math.min(3.5, 36 / n) : 0;
@@ -404,8 +483,8 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
             return (
               <div
                 key={c.id}
-                style={{ "--arco": `${arco}px` } as CSSProperties}
-                className={`sm:mt-(--arco) ${k > 0 ? "sm:-ml-4" : ""}`}
+                style={{ "--arco": `${arco}px`, "--dx": `${(meio - k) * 28}px`, animationDelay: `${k * 45}ms` } as CSSProperties}
+                className={`animate-dar sm:mt-(--arco) ${k > 0 ? "sm:-ml-4" : ""}`}
               >
                 <Carta
                   carta={c}
@@ -480,15 +559,22 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
                 return (
                   <li
                     key={r.jogador}
-                    style={{ borderColor: rank.cor + "99" }}
-                    className={`flex items-center gap-3 rounded border bg-slate-950/60 px-3 py-2 ${
+                    style={{ borderColor: rank.cor + "99", animationDelay: `${0.3 + (estado.resultado!.length - 1 - pos) * 0.45}s` }}
+                    className={`animate-revelar flex items-center gap-3 rounded border bg-slate-950/60 px-3 py-2 ${
                       r.jogador === HUMANO ? "shadow-[0_0_14px_rgba(251,191,36,.5)]" : ""
                     }`}
                   >
-                    <span className="w-14 font-impacto text-4xl leading-none" style={{ color: rank.cor, textShadow: `0 0 10px ${rank.cor}` }}>
+                    <span
+                      className="animate-carimbo w-14 font-impacto text-4xl leading-none"
+                      style={{
+                        color: rank.cor,
+                        textShadow: `0 0 10px ${rank.cor}`,
+                        animationDelay: `${0.5 + (estado.resultado!.length - 1 - pos) * 0.45}s`,
+                      }}
+                    >
                       {rank.rank}
                     </span>
-                    <span className="text-xl">{p.icone}</span>
+                    <EmblemaDe p={p} tamanho={36} />
                     <span className="flex-1">
                       <span className="block font-fantasia font-bold text-white">{nomes[r.jogador]}</span>
                       <span className="text-xs uppercase tracking-wider text-cyan-100/70">
