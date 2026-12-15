@@ -121,6 +121,53 @@ function Grito({ texto, cor = "#fff" }: { texto: string; cor?: string }) {
   );
 }
 
+/** Janela "tem certeza?" antes de abandonar a partida. */
+function ConfirmarSaida({ naSala, onFicar, onSair }: { naSala: boolean; onFicar: () => void; onSair: () => void }) {
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-4"
+      onClick={onFicar}
+      onKeyDown={(e) => e.key === "Escape" && onFicar()}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="titulo-sair"
+        aria-describedby="texto-sair"
+        onClick={(e) => e.stopPropagation()}
+        className="janela animate-pop w-full max-w-md p-5 sm:p-6"
+      >
+        <p className="text-xs tracking-[0.4em] text-cyan-200">— ATENÇÃO, HERÓI —</p>
+        <h2 id="titulo-sair" className="impacto mt-1 text-4xl text-amber-300">
+          {naSala ? "SAIR DA SALA?" : "ABANDONAR A BATALHA?"}
+        </h2>
+        <p id="texto-sair" className="mt-3 text-cyan-50/90">
+          {naSala
+            ? "A partida continua sem você: o servidor passa a jogar no seu lugar, e você não volta para esta sala."
+            : "A partida atual vai ser perdida, junto com o XP desta mesa."}
+        </p>
+        <div className="mt-6 flex gap-3">
+          <button
+            type="button"
+            autoFocus
+            onClick={onFicar}
+            className="habilidade flex-1 bg-gradient-to-r from-amber-500 to-amber-300 py-2 text-xl text-slate-950"
+          >
+            CONTINUAR<span className="hidden sm:inline"> JOGANDO</span>
+          </button>
+          <button
+            type="button"
+            onClick={onSair}
+            className="habilidade flex-1 border-rose-400 bg-rose-950/80 py-2 text-xl text-rose-100"
+          >
+            SAIR
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const TEMPO_TURNO_MS = 30_000;
 const DURACAO_GRITO_MS = 2500;
 
@@ -213,6 +260,7 @@ function Adversario({
 export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSala | null }) {
   const estado = jogo.estado as EstadoT;
   const [selecao, setSelecao] = useState<string[]>([]);
+  const [confirmandoSaida, setConfirmandoSaida] = useState(false);
   useSonsDoJogo(jogo);
 
   // Relógio da tela (para a barra de tempo e os gritos), só no multiplayer.
@@ -346,7 +394,10 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
         <div className="flex gap-2">
           <BotaoTutorial />
           <BotaoSom />
-          <button onClick={jogo.sair} className="janela h-9 px-3 text-sm font-bold tracking-widest hover:bg-slate-800 sm:px-4">
+          <button
+            onClick={() => setConfirmandoSaida(true)}
+            className="janela h-9 px-3 text-sm font-bold tracking-widest hover:bg-slate-800 sm:px-4"
+          >
             SAIR
           </button>
         </div>
@@ -547,6 +598,10 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
           </div>
         )}
       </section>
+
+      {confirmandoSaida && (
+        <ConfirmarSaida naSala={!!extras} onFicar={() => setConfirmandoSaida(false)} onSair={jogo.sair} />
+      )}
 
       {/* Resultado: ranking da guilda */}
       {estado.fase === "fim_rodada" && estado.resultado && (
