@@ -320,8 +320,8 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
     <main ref={telaRef} className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-2 sm:gap-4 sm:p-4">
       {/* Clarão vermelho da revolução */}
       <div ref={claraoRef} className="pointer-events-none fixed inset-0 z-30 bg-[radial-gradient(circle_at_50%_45%,rgba(244,63,94,.85),rgba(127,29,29,.4)_45%,transparent_75%)] opacity-0" />
-      {/* Faixa "SUA VEZ!" (recomeça a cada vez que chega a sua vez) */}
-      {minhaVez && (
+      {/* Faixa "SUA VEZ!": só quando você abre o campo (início da rodada ou mesa limpa), para não cansar */}
+      {minhaVez && !estado.mesa && (
         <div key={jogo.ultimos.seq} className="pointer-events-none fixed inset-x-0 top-[38%] z-30 flex justify-center overflow-hidden py-6">
           <div className="animate-faixa border-y-[3px] border-black bg-gradient-to-r from-amber-500 via-amber-200 to-amber-500 px-16 py-1 shadow-[0_0_40px_rgba(251,191,36,.6)] sm:px-28">
             <span className="block skew-x-[14deg] font-impacto text-6xl tracking-wider text-slate-900 sm:text-8xl">SUA VEZ!</span>
