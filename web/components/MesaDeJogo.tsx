@@ -618,12 +618,12 @@ export function MesaDeJogo({ jogo, extras }: { jogo: JogoMesa; extras?: ExtrasSa
                   <li
                     key={r.jogador}
                     style={{ borderColor: rank.cor + "99", animationDelay: `${0.3 + (estado.resultado!.length - 1 - pos) * 0.45}s` }}
-                    className={`animate-revelar flex items-center gap-3 rounded border bg-slate-950/60 px-3 py-2 ${
+                    className={`animate-revelar flex items-center gap-3 rounded border bg-slate-950/60 py-2 pl-2 pr-4 sm:gap-4 ${
                       r.jogador === HUMANO ? "shadow-[0_0_14px_rgba(251,191,36,.5)]" : ""
                     }`}
                   >
                     <span
-                      className="animate-carimbo w-14 font-impacto text-4xl leading-none"
+                      className="animate-carimbo w-12 shrink-0 text-center font-impacto text-4xl leading-none"
                       style={{
                         color: rank.cor,
                         textShadow: `0 0 10px ${rank.cor}`,
